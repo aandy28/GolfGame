@@ -10,6 +10,7 @@
   --edge: clamp(1.25rem, 5vw, 5rem); --gap: clamp(3.5rem, 8vw, 7rem);
 }
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: #fff; color: var(--ink); font: 400 1.125rem/1.5 Franklin, "Franklin Gothic Medium", Arial, sans-serif; overflow-wrap: break-word; }
 h1, h2, h3, p, ol { margin: 0; padding: 0; }
@@ -58,18 +59,17 @@ h1 { font-size: 13.4vw; line-height: .9; letter-spacing: -.03em; text-transform:
 #card .telegram { background: var(--chaos); }
 .tape { display: grid; justify-items: start; gap: 5px; font-weight: 700; }
 .tape span { background: #fff; padding: 2px 9px; }
-.about { font-size: 1.125rem; }
-.list { margin: .3rem 0 1.8rem -.3rem; line-height: 1.25; }
-.list button { border: 0; background: none; cursor: pointer; padding: .22em .3em; text-align: left; font: 800 clamp(1.25rem, 1rem + .75vw, 1.7rem)/1.2 Besley, Rockwell, Georgia, serif; color: var(--sign); }
-.permits button { color: var(--pen); }
-.complaints button { color: var(--red); }
-.telegrams button { color: #80590a; }
-.list button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
-.list button[aria-pressed="true"] { background: currentColor; }
-.list button[aria-pressed="true"] { background: var(--sign); color: #fff; }
-.permits button[aria-pressed="true"] { background: var(--permit); color: var(--slip-ink); }
-.complaints button[aria-pressed="true"] { background: var(--complaint); color: var(--slip-ink); }
-.telegrams button[aria-pressed="true"] { background: var(--chaos); color: var(--slip-ink); }
+#spent { font-weight: 600; font-size: 1.2rem; }
+#spent:empty { display: none; }
+#spent:focus { outline: 0; }
+.kinds { align-self: center; }
+.kinds h3 { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem); }
+.kinds p { margin: .3rem 0 1.5rem; font-size: 1.2rem; }
+.kinds p:last-child { margin-bottom: 0; }
+.notices { color: var(--sign); }
+.permits { color: var(--pen); }
+.complaints { color: var(--red); }
+.telegrams { color: #80590a; }
 
 /* Adding a course */
 .course { background: var(--complaint); color: var(--slip-ink); padding: var(--gap) var(--edge) 0; display: flex; flex-direction: column-reverse; gap: 2.2rem; overflow: hidden; }
@@ -94,7 +94,6 @@ footer :focus-visible { outline-color: var(--plate); }
   .front .phone { width: 100%; margin: 0 0 -22rem; }
   .pitch { padding-bottom: 3.5rem; max-width: 40rem; gap: 1.6rem; }
   .table { grid-template-columns: minmax(20rem, 5fr) 7fr; gap: clamp(2.5rem, 5vw, 5rem); }
-  .board { position: sticky; top: 2rem; align-self: start; }
   #card { min-height: 25rem; }
   .course { flex-direction: row; gap: clamp(3rem, 8vw, 8rem); }
   .course .phone { flex: 0 0 22rem; width: 22rem; margin: 0 0 -9rem; }

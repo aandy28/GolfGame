@@ -50,15 +50,25 @@
 </section>
 
 <section class="deck" aria-labelledby="deck">
-  <h2 id="deck">All 100 cards</h2>
+  <h2 id="deck">There are 100 cards</h2>
   <div class="table">
     <div class="board">
       <div id="card" aria-live="polite">
         <div class="notice"><div><p>Notice to players</p><h3>The Heist</h3><p class="rule">The winner scores a point and takes one from their rival.</p><p>The Committee saw nothing.</p></div></div>
       </div>
       <button class="button dark" id="deal" type="button" hidden>Turn over another</button>
+      <p id="spent" role="status"></p>
     </div>
-    <div class="names" id="names"><noscript><p>This list needs JavaScript. The cards are all in <a href="https://github.com/aandy28/GolfGame/blob/main/src/engine/cards.ts">the app's code</a>.</p></noscript></div>
+    <div class="kinds">
+      <h3 class="notices">36 notices</h3>
+      <p>One goes up on every hole, and it applies to both of you.</p>
+      <h3 class="permits">30 permits</h3>
+      <p>Keep them in your envelope until you need help.</p>
+      <h3 class="complaints">18 complaints</h3>
+      <p>Hand one in to make things worse for your rival.</p>
+      <h3 class="telegrams">16 telegrams</h3>
+      <p>They turn up without warning and change the hole.</p>
+    </div>
   </div>
 </section>
 
@@ -93,15 +103,14 @@
 </main>
 
 <footer>
-  <p>Fernley Heath, the course in the pictures, is made up. So is the Committee. <a href="https://github.com/aandy28/GolfGame">Code on GitHub</a></p>
+  <p>Fernley Heath, the course in the pictures, is made up. So is the Committee.</p>
 </footer>
 
 <script src="cards.js"></script>
 <script>
 (() => {
-  const names = document.getElementById('names'), card = document.getElementById('card'), deal = document.getElementById('deal');
+  const card = document.getElementById('card'), deal = document.getElementById('deal'), spent = document.getElementById('spent');
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-  const buttons = [];
   const show = (i) => {
     const c = CARDS[i];
     const box = el('div', '', c.kind);
@@ -110,28 +119,17 @@
     if (c.lines) { const t = el('p', '', 'tape'); c.lines.forEach((l) => t.append(el('span', l), ' ')); inner.append(t); }
     else inner.append(el('p', c.text, 'rule'), el('p', c.foot));
     card.replaceChildren(box);
-    buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   };
-  const groups = [
-    ['notice', 'notices. One goes up on every hole, for both of you.'],
-    ['permit', 'permits. Keep them in your envelope until you need help.'],
-    ['complaint', 'complaints. Hand one in to make things worse for your rival.'],
-    ['telegram', 'telegrams. They turn up without warning and change the hole.'],
-  ];
-  for (const [kind, line] of groups) {
-    const mine = CARDS.map((c, i) => [c, i]).filter(([c]) => c.kind === kind);
-    const p = el('p', '', `list ${kind}s`);
-    mine.forEach(([c, i]) => {
-      const b = el('button', c.name); b.type = 'button';
-      b.onclick = () => { show(i); if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start' }); };
-      buttons[i] = b; p.append(b, ' ');
-    });
-    names.append(el('p', `${mine.length} ${line}`, 'about'), p);
-  }
-  let pile = [];
-  deal.onclick = () => { if (!pile.length) pile = CARDS.map((_, i) => i).sort(() => Math.random() - .5); show(pile.pop()); };
+  let at = 0;
+  deal.onclick = () => {
+    show(++at);
+    if (at < CARDS.length - 1) return;
+    spent.tabIndex = -1;
+    spent.textContent = `That's all you're getting. The other ${100 - CARDS.length} are in the app.`;
+    spent.focus();
+    deal.hidden = true;
+  };
   deal.hidden = false;
-  show(CARDS.findIndex((c) => c.name === 'The Heist'));
 })();
 </script>
 </body>
