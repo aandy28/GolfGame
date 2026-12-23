@@ -1,6 +1,11 @@
 export type FormatId =
   | 'straight-fight' | 'light-bag' | 'old-faithful' | 'big-stick-ban' | 'pin-hunter' | 'last-fifty'
-  | 'call-it' | 'best-of-two' | 'duel' | 'heist' | 'allies' | 'bidding-war';
+  | 'call-it' | 'best-of-two' | 'duel' | 'heist' | 'allies' | 'bidding-war'
+  | 'long-and-legal' | 'second-opinion' | 'first-aboard' | 'putt-audit' | 'progress-report'
+  | 'extra-business' | 'three-motions' | 'shortlist' | 'single-use' | 'early-credit'
+  | 'get-on-with-it' | 'clean-sheet' | 'putter-country' | 'wedge-embargo' | 'joint-custody'
+  | 'merger' | 'heavy-crown' | 'strict-silence' | 'pin-high' | 'straight-bat'
+  | 'the-standard' | 'terms-of-duty' | 'long-distance' | 'time-called';
 
 /** How a hole's outcome is entered on the scorecard. */
 export type EntryKind = 'strokes' | 'exact' | 'nearest' | 'allies' | 'bid';
@@ -17,6 +22,10 @@ export interface FormatCard {
   fullScore: boolean;
   rule: string;
   joke: string;
+  /** For 'nearest' and 'bid' entries: what to ask on the scorecard, when it isn't who was nearest or who bid. */
+  prompt?: string;
+  /** For 'nearest' entries: the button for nobody winning. */
+  neither?: string;
 }
 
 const ANY = [3, 4, 5];
@@ -46,11 +55,66 @@ export const FORMATS: readonly FormatCard[] = [
     rule: 'Share one ball and take alternate shots. Bogey or better and you each draw a slip.', joke: 'Blame shall be divided equally.' },
   { id: 'bidding-war', name: 'Bidding War', pars: ANY, points: 3, entry: 'bid', shots: true, fullScore: true,
     rule: 'Take turns bidding the net score you will make, going lower until someone passes. The last bidder must make it.', joke: 'Pride is not refundable.' },
+  { id: 'long-and-legal', name: "Long and Legal", pars: [4, 5], points: 2, entry: 'nearest', shots: false, fullScore: false, prompt: "Longest", neither: "Neither",
+    rule: "Longest tee shot to finish on the fairway wins. If neither finds it, the points carry over.", joke: "Distance in the wrong direction is not distance." },
+  { id: 'second-opinion', name: "Second Opinion", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "Hit two tee shots each. Your rival picks which one you play.", joke: "They will consider only your best interests." },
+  { id: 'first-aboard', name: "First Aboard", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: false,
+    rule: "Count only shots taken to reach the green, penalties included, less any handicap shots. Fewest wins. Holing out counts.", joke: "Putting is a separate department." },
+  { id: 'putt-audit', name: "The Putt Audit", pars: ANY, points: 1, entry: 'strokes', shots: false, fullScore: false,
+    rule: "Fewest putts wins. Only putts from on the green count. A chip-in counts as one putt.", joke: "Every one of them has been noted." },
+  { id: 'progress-report', name: "Progress Report", pars: [4, 5], points: 2, entry: 'nearest', shots: false, fullScore: false,
+    rule: "Nearest the hole wins after two shots on a par 4, or three on a par 5. Penalties count as shots.", joke: "Early promise will be recorded. So will the other thing." },
+  { id: 'extra-business', name: "Extra Business", pars: ANY, points: 1, entry: 'nearest', shots: false, fullScore: false,
+    rule: "Once both have holed out, each hits one putt from the same spot on the fringe. Nearest the hole wins.", joke: "Then kindly vacate the green." },
+  { id: 'three-motions', name: "Three Motions", pars: ANY, points: 2, entry: 'nearest', shots: false, fullScore: false, prompt: "Winner",
+    rule: "Win two of three: first on the green, nearest once both are on, first to hole out. Furthest from the hole always plays first.", joke: "All in favour, say nothing and putt." },
+  { id: 'shortlist', name: "The Shortlist", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "Offer your rival three of your clubs. They choose which one you tee off with. Lowest net score wins.", joke: "The interview process is a formality." },
+  { id: 'single-use', name: "Single Use", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "No club may be used twice on this hole. The putter is exempt. Lowest net score wins.", joke: "That 5-iron has waited years for this." },
+  { id: 'early-credit', name: "Early Credit", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "Whoever is nearer the hole after the tee shots takes one shot off their score. Lowest net score wins.", joke: "The Committee rewards a good first impression." },
+  { id: 'get-on-with-it', name: "Get On With It", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "No practice swings or practice putts. Each one adds a shot to your score. Lowest net score wins.", joke: "The group behind has written to thank us." },
+  { id: 'clean-sheet', name: "Clean Sheet", pars: ANY, points: 2, entry: 'exact', shots: false, fullScore: false,
+    rule: "Avoid bunkers, penalty shots and three-putts for the whole hole and you score. Both players can.", joke: "Nobody asked how many shots it took." },
+  { id: 'putter-country', name: "Putter Country", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "Within ten paces of the green, only the putter may be used. Bunkers are exempt. Lowest net score wins.", joke: "Your chipping has been discussed at length." },
+  { id: 'wedge-embargo', name: "Wedge Embargo", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "Nothing more lofted than a 9-iron may be used. Bunkers are exempt. Lowest net score wins.", joke: "Keep it low. Keep it civil." },
+  { id: 'joint-custody', name: "Joint Custody", pars: ANY, points: 0, entry: 'allies', shots: false, fullScore: false,
+    rule: "Both tee off. Pick one ball and take alternate shots, other player first. Bogey or better and you each draw a slip.", joke: "The abandoned ball gets every other weekend." },
+  { id: 'merger', name: "The Merger", pars: ANY, points: 0, entry: 'allies', shots: false, fullScore: false,
+    rule: "Both play every shot from wherever the better ball lies. Bogey or better and you each draw a slip.", joke: "Two swings. Between them, possibly one good one." },
+  { id: 'heavy-crown', name: "Heavy Crown", pars: ANY, points: 2, entry: 'bid', shots: true, fullScore: true, prompt: "Leader",
+    rule: "The player ahead must make net bogey or better, or their rival wins. If level, the lower handicap is on the spot.", joke: "Leadership has its paperwork." },
+  { id: 'strict-silence', name: "Strict Silence", pars: ANY, points: 2, entry: 'strokes', shots: true, fullScore: true,
+    rule: "After the first tee shot, the first to speak adds one shot to their score. Fore, and anything a card requires, are exempt.", joke: "Sighing is under review." },
+  { id: 'pin-high', name: "Pin High", pars: [3], points: 2, entry: 'nearest', shots: false, fullScore: false, prompt: "Closest",
+    rule: "Tee shot nearest to level with the flag wins, however far left or right. Short and long count the same.", joke: "The car park is technically eligible." },
+  { id: 'straight-bat', name: "Straight Bat", pars: [4, 5], points: 2, entry: 'nearest', shots: false, fullScore: false, prompt: "Middle",
+    rule: "Tee shot nearest the middle of the fairway wins, whatever its length. It must finish on the fairway.", joke: "Dull golf, warmly encouraged." },
+  { id: 'the-standard', name: "The Standard", pars: ANY, points: 3, entry: 'nearest', shots: true, fullScore: true, prompt: "Winner", neither: "Nobody",
+    rule: "Lowest net score wins, but only if it is net par or better. Otherwise the points carry over.", joke: "Winning badly is no longer accepted." },
+  { id: 'terms-of-duty', name: "Terms of Duty", pars: [4, 5], points: 2, entry: 'exact', shots: true, fullScore: false,
+    rule: "Your rival sets your task: hit the fairway, take two putts or fewer, or make net par. Do it and you score.", joke: "Complaints about your task may be filed in the pond." },
+  { id: 'long-distance', name: "Long Distance", pars: ANY, points: 2, entry: 'nearest', shots: false, fullScore: false, prompt: "Longest",
+    rule: "Longest putt holed wins. It must be longer than the flagstick, and no putts are given. If neither is, points carry over.", joke: "Leaving it short on purpose will be suspected." },
+  { id: 'time-called', name: "Time Called", pars: ANY, points: 2, entry: 'nearest', shots: true, fullScore: false,
+    rule: "Play par plus your handicap shots, then stop. Nearest the hole wins. If both have holed out, lowest net score wins.", joke: "Last orders were announced on the tee." },
 ];
 
 export type PersonalId =
   | 'do-over' | 'nudge' | 'out-of-jail' | 'beach-pass' | 'forgiven' | 'good-enough' | 'head-start' | 'safety-net'
-  | 'double-down' | 'copycat' | 'club-thief' | 'again-please' | 'not-so-fast' | 'blind-swap';
+  | 'double-down' | 'copycat' | 'club-thief' | 'again-please' | 'not-so-fast' | 'blind-swap'
+  | 'two-putt-deal' | 'rehearsal' | 'presumed-found' | 'good-conduct' | 'sand-allowance'
+  | 'close-shave' | 'casting-vote' | 'runner-up' | 'fast-track' | 'ferry-ticket'
+  | 'bold-claim' | 'club-loan' | 'shared-lift' | 'backstop' | 'better-angle'
+  | 'half-measures' | 'private-road' | 'fresh-paper' | 'side-door' | 'big-finish'
+  | 'function-tax' | 'wrong-tool' | 'site-survey' | 'other-side' | 'wrong-number'
+  | 'sand-levy' | 'office-closed' | 'short-notice' | 'further-back' | 'off-the-carpet'
+  | 'proof-required' | 'no-confidence' | 'thank-you-note' | 'feet-together';
 
 /** before: only before teeing off. during: only once play has started. any: either. */
 export type Timing = 'before' | 'during' | 'any';
@@ -94,9 +158,80 @@ export const PERSONALS: readonly PersonalCard[] = [
     rule: 'The slip your rival has just handed in is overruled.', when: 'Hand in at once.' },
   { id: 'blind-swap', name: 'Blind Swap', number: 26, type: 'complaint', timing: 'any',
     rule: 'Give up one of your slips and take one of theirs, sight unseen.', when: 'Valid at any time.' },
+  { id: 'two-putt-deal', name: "Two-Putt Deal", number: 27, type: 'permit', timing: 'during',
+    rule: "Count two putts and pick up, wherever your ball is on the green.", when: "Valid on the green, before your first putt." },
+  { id: 'rehearsal', name: "Rehearsal", number: 28, type: 'permit', timing: 'during',
+    rule: "Hit one practice putt from your spot first. It does not count, even if it goes in.", when: "Valid on the green, before any putt." },
+  { id: 'presumed-found', name: "Presumed Found", number: 29, type: 'permit', timing: 'during',
+    rule: "Your lost ball is presumed found. Drop where it vanished, no nearer the hole, and add one penalty shot only.", when: "Valid when your ball is lost." },
+  { id: 'good-conduct', name: "Good Conduct", number: 30, type: 'permit', timing: 'before',
+    rule: "If your tee shot finishes on the fairway, or on the green at a par 3, take one shot off your score.", when: "Hand in before teeing off." },
+  { id: 'sand-allowance', name: "Sand Allowance", number: 31, type: 'permit', timing: 'during',
+    rule: "Get out of this bunker with your next shot and take one shot off your score.", when: "Valid in a bunker, before you play." },
+  { id: 'close-shave', name: "Close Shave", number: 32, type: 'permit', timing: 'during',
+    rule: "If this shot stops within a flagstick's length of the hole, or goes in, take one shot off your score.", when: "Valid within 50 yards, off the green." },
+  { id: 'casting-vote', name: "Casting Vote", number: 33, type: 'permit', timing: 'before',
+    rule: "If scores are tied on this hole, the bearer wins it.", when: "Hand in before teeing off." },
+  { id: 'runner-up', name: "Runner-Up", number: 34, type: 'permit', timing: 'before',
+    rule: "If your rival wins this hole, you still score one point.", when: "Hand in before teeing off." },
+  { id: 'fast-track', name: "Fast Track", number: 35, type: 'permit', timing: 'during',
+    rule: "Carry your ball up to 50 paces towards the hole and drop it there. It may not go on the green.", when: "Valid straight after your tee shot." },
+  { id: 'ferry-ticket', name: "Ferry Ticket", number: 36, type: 'permit', timing: 'during',
+    rule: "Drop on the far side of the water your ball is in, but not on the green. The usual penalty shot applies.", when: "Valid when your ball is in water." },
+  { id: 'bold-claim', name: "Bold Claim", number: 37, type: 'permit', timing: 'during',
+    rule: "Announce that your next shot will finish on the green. If it does, take one shot off your score.", when: "Valid more than 50 yards from the hole." },
+  { id: 'club-loan', name: "Club Loan", number: 38, type: 'permit', timing: 'before',
+    rule: "Borrow any one club from your rival's bag for this hole. They must hand it over politely.", when: "Hand in before teeing off." },
+  { id: 'shared-lift', name: "Shared Lift", number: 39, type: 'permit', timing: 'during',
+    rule: "Abandon your tee shot. Play your second from beside your rival's tee shot instead, with no penalty.", when: "Valid before either second shot." },
+  { id: 'backstop', name: "Backstop", number: 40, type: 'permit', timing: 'during',
+    rule: "Your shot ran up to 20 paces past the green. Place the ball on the back edge of the green instead.", when: "Valid straight after that shot." },
+  { id: 'better-angle', name: "Better Angle", number: 41, type: 'permit', timing: 'during',
+    rule: "Move your ball to any spot the same distance from the hole. It may not move onto the green from off it.", when: "Valid within 30 yards of the hole." },
+  { id: 'half-measures', name: "Half Measures", number: 42, type: 'permit', timing: 'during',
+    rule: "Move your ball halfway to the hole, in a straight line, before you putt.", when: "Valid on the green, before your first putt." },
+  { id: 'private-road', name: "Private Road", number: 43, type: 'permit', timing: 'before',
+    rule: "Skip your tee shot. Drop on the fairway level with the 150-yard marker and play your third. Par 4s and 5s only.", when: "Hand in before teeing off." },
+  { id: 'fresh-paper', name: "Fresh Paper", number: 44, type: 'permit', timing: 'any',
+    rule: "Throw away your other slips and draw the same number of new ones.", when: "Valid if you hold another slip." },
+  { id: 'side-door', name: "Side Door", number: 45, type: 'permit', timing: 'during',
+    rule: "Move your ball up to ten paces from the rough to the fairway, no nearer the hole.", when: "Valid in the rough." },
+  { id: 'big-finish', name: "Big Finish", number: 46, type: 'permit', timing: 'during',
+    rule: "Nominate this putt. Hole it and take one shot off your score. It must be longer than a flagstick.", when: "Valid on the green, before you putt." },
+  { id: 'function-tax', name: "Function Tax", number: 47, type: 'complaint', timing: 'before',
+    rule: "Your rival earns one point fewer from this hole, but never less than zero. Carry-overs are not taxed.", when: "Hand in before teeing off." },
+  { id: 'wrong-tool', name: "Wrong Tool", number: 48, type: 'complaint', timing: 'during',
+    rule: "Your rival must play their next shot with the putter. Bunkers are exempt.", when: "Valid within 50 yards, off the green." },
+  { id: 'site-survey', name: "Site Survey", number: 49, type: 'complaint', timing: 'during',
+    rule: "Move your rival's ball one club length, no nearer the hole. Not into sand, water or out of bounds.", when: "Valid before their shot, off the green." },
+  { id: 'other-side', name: "Other Side", number: 50, type: 'complaint', timing: 'during',
+    rule: "Your rival must take their next putt the other way round, left-handed if they usually play right.", when: "Valid on the green, before they putt." },
+  { id: 'wrong-number', name: "Wrong Number", number: 51, type: 'complaint', timing: 'during',
+    rule: "Your rival must swap the club they have chosen for the next one up or down in their bag. You say which.", when: "Valid before their shot, off the green." },
+  { id: 'sand-levy', name: "Sand Levy", number: 52, type: 'complaint', timing: 'before',
+    rule: "If your rival visits a bunker on this hole, they add one shot to their score. One charge only.", when: "Hand in before teeing off." },
+  { id: 'office-closed', name: "Office Closed", number: 53, type: 'complaint', timing: 'before',
+    rule: "Your rival may not hand in a slip on this hole, except to overrule this one.", when: "Hand in before teeing off." },
+  { id: 'short-notice', name: "Short Notice", number: 54, type: 'complaint', timing: 'during',
+    rule: "Once it is clear to play, your rival has 20 seconds to hit their next shot. Any longer adds one shot to their score.", when: "Valid as they reach their ball." },
+  { id: 'further-back', name: "Further Back", number: 55, type: 'complaint', timing: 'during',
+    rule: "Move your rival's ball one flagstick's length further from the hole, on the same line. It must stay on the green.", when: "Valid on the green, before they putt." },
+  { id: 'off-the-carpet', name: "Off the Carpet", number: 56, type: 'complaint', timing: 'during',
+    rule: "Move your rival's ball from the fairway to the nearest light rough, no nearer the hole.", when: "Valid when they are on the fairway." },
+  { id: 'proof-required', name: "Proof Required", number: 57, type: 'complaint', timing: 'during',
+    rule: "Your rival must hit the putt they just holed once more. If they miss, they add one shot to their score.", when: "Valid if it was longer than a flagstick." },
+  { id: 'no-confidence', name: "No Confidence", number: 58, type: 'complaint', timing: 'during',
+    rule: "Declare that your rival's next shot will miss the green. Right, they add one shot. Wrong, they take one off.", when: "Valid when they are 50 to 100 yards out." },
+  { id: 'thank-you-note', name: "Thank-You Note", number: 59, type: 'complaint', timing: 'during',
+    rule: "Your rival must thank their ball aloud after every shot until holed out. Forgetting adds one shot, once only.", when: "Valid once both have teed off." },
+  { id: 'feet-together', name: "Feet Together", number: 60, type: 'complaint', timing: 'during',
+    rule: "Your rival must play their next shot with their feet touching. Bunkers and steep slopes are exempt.", when: "Valid within 100 yards, off the green." },
 ];
 
-export type ChaosId = 'musical-balls' | 'one-hand' | 'pass-it-on' | 'jackpot';
+export type ChaosId = 'musical-balls' | 'one-hand' | 'pass-it-on' | 'jackpot'
+  | 'peg-shortage' | 'early-arrival' | 'eyes-up' | 'putter-swap' | 'underdog'
+  | 'extra-post' | 'open-files' | 'stuck-record' | 'second-reading' | 'generous-mood'
+  | 'lucky-seven' | 'blackout';
 
 export interface ChaosCard { id: ChaosId; name: string; lines: readonly string[]; }
 
@@ -105,6 +240,24 @@ export const CHAOS: readonly ChaosCard[] = [
   { id: 'one-hand', name: 'One Hand', lines: ['FIRST PUTTS TO BE', 'ONE HANDED STOP', 'BOTH PLAYERS STOP'] },
   { id: 'pass-it-on', name: 'Pass It On', lines: ['ENVELOPES HAVE BEEN', 'SWAPPED STOP', 'LOOK AGAIN STOP'] },
   { id: 'jackpot', name: 'Jackpot', lines: ['THIS HOLE COUNTS', 'DOUBLE STOP', 'CARRY OVERS DO NOT STOP'] },
+  { id: 'peg-shortage', name: "Peg Shortage", lines: ["TEE PEGS HAVE RUN OUT", "PLAY OFF THE GROUND STOP", "BOTH PLAYERS STOP"] },
+  { id: 'early-arrival', name: "Early Arrival", lines: ["BOTH TO PLAY FROM THE", "FORWARD TEE STOP", "NO SWAGGERING STOP"] },
+  { id: 'eyes-up', name: "Eyes Up", lines: ["LOOK AT HOLE NOT BALL", "ON FIRST PUTTS STOP", "BOTH PLAYERS STOP"] },
+  { id: 'putter-swap', name: "Putter Swap", lines: ["SWAP PUTTERS FOR", "THIS HOLE STOP", "LEFTIES MAY DECLINE STOP"] },
+  { id: 'underdog', name: "Underdog", lines: ["IF THIS HOLE IS TIED", "WHOEVER IS BEHIND", "WINS IT STOP"] },
+  { id: 'extra-post', name: "Extra Post", lines: ["BOTH DRAW ONE MORE SLIP", "AFTER THIS HOLE STOP", "FILE NEATLY STOP"] },
+  { id: 'open-files', name: "Open Files", lines: ["SHOW EACH OTHER", "YOUR SLIPS NOW STOP", "NO GASPING STOP"] },
+  { id: 'stuck-record', name: "Stuck Record", lines: ["SECOND SHOT MUST USE", "SAME CLUB AS FIRST STOP", "NOT SAND OR PUTTS STOP"] },
+  { id: 'second-reading', name: "Second Reading", lines: ["READ RIVALS FIRST PUTT", "AND TELL THE TRUTH STOP", "THEY MAY IGNORE IT STOP"] },
+  { id: 'generous-mood', name: "Generous Mood", lines: ["ALL SECOND PUTTS COUNT", "AS HOLED STOP", "BE BOLD STOP"] },
+  { id: 'lucky-seven', name: "Lucky Seven", lines: ["INSIDE 30 YARDS USE", "A SEVEN IRON STOP", "NOT SAND OR PUTTS STOP"] },
+  { id: 'blackout', name: "Blackout", lines: ["NO GPS LASERS OR", "YARDAGE SIGNS STOP", "GUESS LIKE GENTRY STOP"] },
+];
+
+/** Slips that change a score, so they only mean something when full scores are being compared. */
+export const CHANGES_SCORE: readonly PersonalId[] = [
+  'safety-net', 'good-conduct', 'sand-allowance', 'close-shave', 'bold-claim', 'big-finish', 'sand-levy', 'short-notice',
+  'proof-required', 'no-confidence', 'thank-you-note',
 ];
 
 const index = <T extends { id: string }>(list: readonly T[]) => Object.fromEntries(list.map((c) => [c.id, c])) as Record<string, T>;
@@ -113,6 +266,17 @@ export const formatCard = (id: FormatId): FormatCard => formats[id]!;
 export const personalCard = (id: PersonalId): PersonalCard => personals[id]!;
 export const chaosCard = (id: ChaosId): ChaosCard => chaos[id]!;
 export const isChaos = (id: string): id is ChaosId => id in chaos;
+
+/** Telegrams that contradict or spoil a notice, so they never appear on the same hole. */
+const CLASHES: Partial<Record<ChaosId, readonly FormatId[]>> = {
+  'stuck-record': ['single-use', 'light-bag', 'old-faithful'],
+  'lucky-seven': ['putter-country', 'single-use', 'light-bag', 'old-faithful'],
+  'generous-mood': ['putt-audit', 'long-distance'],
+  'one-hand': ['long-distance'],
+  'musical-balls': ['joint-custody', 'merger', 'allies', 'three-motions', 'progress-report'],
+  underdog: ['joint-custody', 'merger', 'allies', 'call-it', 'clean-sheet', 'terms-of-duty', 'heavy-crown', 'bidding-war'],
+};
+export const clash = (chaosId: ChaosId, format: FormatId) => CLASHES[chaosId]?.includes(format) ?? false;
 
 /** Unusual pars are treated as the nearest one the deck knows about. */
 export const suitsPar = (card: FormatCard, par: number) => card.pars.includes(Math.min(5, Math.max(3, par)));

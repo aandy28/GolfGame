@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { chaosCard, formatCard, personalCard, type FormatId } from '../engine/cards';
 import { handicapShots } from '../engine/course';
-import { chooser, currentHole, currentIndex, currentRecord, scoreRound, stake, type Round } from '../engine/game';
+import { chooser, currentHole, currentIndex, currentRecord, onTheSpot, scoreRound, stake, type Round } from '../engine/game';
 import { Button, Paper, Row, Sign, T } from '../ui/parts';
 import { C, shadow } from '../ui/theme';
 
@@ -15,7 +15,7 @@ export function HandedIn({ round }: { round: Round }) {
         const card = personalCard(p.card), effect = personalCard(p.effect);
         return (
           <T key={i} size={16} style={p.cancelled ? { textDecorationLine: 'line-through' } : undefined}>
-            <T size={16} font="bold">{round.names[p.player]}: {card.name}{p.effect !== p.card ? ` (${effect.name})` : ''}.</T> {p.cancelled ? 'Overruled.' : p.card === 'blind-swap' ? 'One slip each has changed hands.' : effect.rule}
+            <T size={16} font="bold">{round.names[p.player]}: {card.name}{p.effect !== p.card ? ` (${effect.name})` : ''}.</T> {p.cancelled ? 'Overruled.' : p.card === 'blind-swap' ? 'One slip each has changed hands.' : p.card === 'fresh-paper' ? 'New slips drawn.' : effect.rule}
           </T>
         );
       })}
@@ -63,6 +63,7 @@ export function NoticeScreen({ round, onChoose, onCard }: { round: Round; onChoo
               <View style={{ flexGrow: 1, justifyContent: 'center', gap: 14, paddingVertical: 16 }}>
                 <T font="sign" size={f.name.length > 11 ? 48 : 56} color={C.white} style={{ textAlign: 'center' }}>{f.name.toUpperCase()}</T>
                 <T font="semi" size={22} color={C.white} style={{ textAlign: 'center' }}>{f.rule}</T>
+                {f.id === 'heavy-crown' ? <T font="bold" size={20} color={C.plate} style={{ textAlign: 'center' }}>{round.names[onTheSpot(round, i)]}, that is you.</T> : null}
                 <T size={19} color={C.white} style={{ textAlign: 'center' }}>{f.joke}</T>
               </View>
               <T font="semi" color={C.white}>By order of the Committee</T>

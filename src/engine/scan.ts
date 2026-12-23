@@ -1,10 +1,15 @@
+import type { Tee } from './course';
+
 /** A word found in a photo of a scorecard. */
 export interface Word { text: string; x: number; y: number; width: number; height: number; }
 export interface ScannedHole { par: number; /** False when par was worked out from the yardage, or not found. */ parRead: boolean; index: number | null; }
-export interface Scan { holes: ScannedHole[]; /** How much was actually read, for comparing attempts. */ score: number; }
+export interface Scan { holes: ScannedHole[]; /** Yardage columns headed with a tee colour. */ tees: Tee[]; /** How much was actually read, for comparing attempts. */ score: number; }
 
 interface Num { v: number; x: number; y: number; h: number; }
+interface Label { text: string; x: number; y: number; }
 interface Column { x: number; cells: Map<number, number>; }
+
+const TEE_COLOURS: Record<string, string> = { white: '#ffffff', yellow: '#f8cf73', blue: '#b5dfe8', red: '#f0a79d', green: '#b9dcb4', black: '#c9cdd0', gold: '#e8cf8a', silver: '#dfe3e6', orange: '#f6c08d', purple: '#d3c3e6' };
 
 const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
 
@@ -44,7 +49,7 @@ const isYards = (v: number) => v >= 60 && v <= 680;
 const parFromYards = (y: number) => (y < 235 ? 3 : y < 475 ? 4 : 5);
 
 /** Reads a card whose holes run down the page. */
-function readDown(nums: Num[]): Scan | null {
+function readDown(nums: Num[], labels: Label[]): Scan | null {
   if (nums.length < 12) return null;
   const h = median(nums.map((n) => n.h)), k = tilt(nums, h);
   const flat = nums.map((n) => ({ ...n, y: n.y - k * n.x }));
@@ -65,6 +70,8 @@ function readDown(nums: Num[]): Scan | null {
   });
   groups = groups.filter((g) => g.length >= 6);
   if (!groups.length) return null;
+
+  const firstRow = groups[0]![0]!.row.y;
 
   // If hole numbers were read, they decide which hole each row is.
   const blocks = groups.slice(0, 2).map((g, i) => {
@@ -107,6 +114,11 @@ function readDown(nums: Num[]): Scan | null {
   if (!yards && !par) return null;
 
   let score = 0;
+  const tees = columns.filter((c) => values(c).filter(isYards).length >= count * 0.7).flatMap((c): Tee[] => {
+    // The heading sits above the column. On a leaning photo it drifts sideways, so take the closest colour name.
+    const near = labels.filter((l) => l.y - k * l.x < firstRow && Math.abs(l.x - c.x) < h * 2.2).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0];
+    return near ? [{ name: near.text[0]!.toUpperCase() + near.text.slice(1), colour: TEE_COLOURS[near.text]!, yards: Array.from({ length: count }, (_, i) => { const y = c.cells.get(i + 1); return y && isYards(y) ? y : null; }) }] : [];
+  }).filter((t, i, all) => all.findIndex((x) => x.name === t.name) === i);
   const holes = Array.from({ length: count }, (_, i): ScannedHole => {
     const p = par?.cells.get(i + 1), y = yards?.cells.get(i + 1), ix = index?.cells.get(i + 1) ?? null;
     if (p) score += 2;
@@ -114,7 +126,7 @@ function readDown(nums: Num[]): Scan | null {
     if (ix) score += 2;
     return { par: p ?? (y && isYards(y) ? parFromYards(y) : 4), parRead: p !== undefined, index: ix };
   });
-  return { holes, score };
+  return { holes, tees, score };
 }
 
 /** Finds pars and stroke indexes in the words read from an upright photo. Holes may run down or across the card. */
@@ -123,9 +135,13 @@ export function readCard(words: Word[]): Scan | null {
     const v = toNumber(w.text);
     return v === null ? [] : [{ v, x: w.x + w.width / 2, y: w.y + w.height / 2, h: w.height }];
   });
+  const labels = words.flatMap((w): Label[] => {
+    const text = w.text.toLowerCase().replace(/[^a-z]/g, '');
+    return text in TEE_COLOURS ? [{ text, x: w.x + w.width / 2, y: w.y + w.height / 2 }] : [];
+  });
   const h = median(nums.map((n) => n.h));
-  const down = readDown(nums);
+  const down = readDown(nums, labels);
   // Across: swap the axes, keeping the letter height as the measure of size.
-  const across = readDown(nums.map((n) => ({ v: n.v, x: n.y, y: n.x, h: h * 1.4 })));
+  const across = readDown(nums.map((n) => ({ v: n.v, x: n.y, y: n.x, h: h * 1.4 })), labels.map((l) => ({ ...l, x: l.y, y: l.x })));
   return !down ? across : !across ? down : across.score > down.score ? across : down;
 }

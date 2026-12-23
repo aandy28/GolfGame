@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import type { FormatCard } from '../engine/cards';
+import type { FormatCard, FormatId } from '../engine/cards';
 import type { Entry, Player } from '../engine/game';
 import { Button, Choice, Row, T } from '../ui/parts';
 import { C } from '../ui/theme';
@@ -37,6 +37,13 @@ export function toEntry(f: FormatCard, d: Draft): Entry | null {
   }
 }
 
+const HINTS: Partial<Record<FormatId, string>> = {
+  'last-fifty': 'Shots from inside 50 yards only.',
+  'first-aboard': 'Shots taken to reach the green, before handicap shots.',
+  'putt-audit': 'Putts only.',
+  'heavy-crown': 'Net bogey or better?',
+};
+
 /** Six keys. The first can be tapped again to go lower, and the last to go higher. */
 function Keys({ who, base, value, onChange }: { who: string; base: number; value: number | null; onChange: (n: number) => void }) {
   return (
@@ -62,15 +69,19 @@ const Pick = ({ label, on, onPress, aria }: { label: string; on: boolean; onPres
   <Choice label={label} aria={aria} on={on} ring={C.pen} idle={C.rule} background={on ? C.pen : C.white} ink={on ? C.white : C.ink} height={46} onPress={onPress} />
 );
 
-export function ScoreEntry({ format: f, par, names, draft: d, onDraft, label, onDone, disabledReason }: {
-  format: FormatCard; par: number; names: Names; draft: Draft; onDraft: (d: Draft) => void; label: string; onDone: (e: Entry) => void; disabledReason?: string;
+export function ScoreEntry({ format: f, par, names, draft: d, onDraft, label, onDone, spot }: {
+  format: FormatCard; par: number; names: Names; draft: Draft; onDraft: (d: Draft) => void; label: string; onDone: (e: Entry) => void;
+  /** Heavy Crown: the player who has to make it. */
+  spot: Player;
 }) {
-  const entry = toEntry(f, d);
+  const fixed = f.id === 'heavy-crown';
+  const entry = toEntry(f, fixed ? { ...d, bidder: spot } : d);
+  const hint = HINTS[f.id] ?? (f.entry === 'strokes' ? 'Include any shots added or taken off by slips.' : null);
   const both = <V,>(pair: [V, V], p: Player, v: V): [V, V] => (p === 0 ? [v, pair[1]] : [pair[0], v]);
   const people = [0, 1] as const;
   return (
     <View>
-      {f.id === 'last-fifty' ? <T size={16} style={{ marginTop: 6 }}>Shots from inside 50 yards only.</T> : null}
+      {hint ? <T size={15} style={{ marginTop: 4 }}>{hint}</T> : null}
       {f.entry === 'strokes' && people.map((p) => (
         <Line key={p} label={names[p]}><Keys who={names[p]} base={f.fullScore ? Math.max(1, par - 1) : 1} value={d.strokes[p]} onChange={(n) => onDraft({ ...d, strokes: both(d.strokes, p, n) })} /></Line>
       ))}
@@ -82,21 +93,21 @@ export function ScoreEntry({ format: f, par, names, draft: d, onDraft, label, on
         </Line>
       ))}
       {f.entry === 'nearest' && (
-        <Line label="Nearest">
+        <Line label={f.prompt ?? 'Nearest'}>
           {people.map((p) => <Pick key={p} label={names[p]} on={d.nearest === p} onPress={() => onDraft({ ...d, nearest: p })} />)}
-          <Pick label="Too close" on={d.nearest === null} onPress={() => onDraft({ ...d, nearest: null })} />
+          <Pick label={f.neither ?? 'Too close'} on={d.nearest === null} onPress={() => onDraft({ ...d, nearest: null })} />
         </Line>
       )}
       {f.entry === 'bid' && (
         <>
-          <Line label="Bidder">{people.map((p) => <Pick key={p} label={names[p]} on={d.bidder === p} onPress={() => onDraft({ ...d, bidder: p })} />)}</Line>
-          <Line label="Result">
+          {fixed ? null : <Line label="Bidder">{people.map((p) => <Pick key={p} label={names[p]} on={d.bidder === p} onPress={() => onDraft({ ...d, bidder: p })} />)}</Line>}
+          <Line label={fixed ? names[spot] : 'Result'}>
             <Pick label="Made it" on={d.made === true} onPress={() => onDraft({ ...d, made: true })} />
             <Pick label="Missed" on={d.made === false} onPress={() => onDraft({ ...d, made: false })} />
           </Line>
         </>
       )}
-      <Button label={disabledReason ?? (entry ? label : 'Enter the result')} disabled={!entry || !!disabledReason} style={{ marginTop: 10, minHeight: 50 }} onPress={() => entry && onDone(entry)} />
+      <Button label={entry ? label : 'Enter the result'} disabled={!entry} style={{ marginTop: 10, minHeight: 50 }} onPress={() => entry && onDone(entry)} />
     </View>
   );
 }

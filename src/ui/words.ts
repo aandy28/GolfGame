@@ -12,7 +12,7 @@ export function cell(entry: Entry | null, p: Player): string {
     case 'strokes': return String(entry.strokes[p]);
     case 'allies': return String(entry.strokes);
     case 'exact': return entry.exact[p] ? 'yes' : 'no';
-    case 'nearest': return entry.winner === p ? 'pin' : '';
+    case 'nearest': return entry.winner === p ? 'won' : '';
     case 'bid': return entry.bidder === p ? (entry.made ? 'made' : 'missed') : '';
   }
 }
@@ -26,7 +26,7 @@ export function pointsLabel(s: HoleScore, names: Names): string {
 }
 
 export function stampLabel(s: HoleScore, f: FormatCard, names: Names): string {
-  if (f.id === 'allies') return s.draws[0] ? 'Approved' : 'Rejected';
+  if (f.entry === 'allies') return s.draws[0] ? 'Approved' : 'Rejected';
   if (s.winner !== null) return `${names[s.winner]} ${signed(s.points[s.winner])}`;
   if (f.entry === 'exact') {
     const right = ([0, 1] as Player[]).filter((p) => s.points[p] > 0);

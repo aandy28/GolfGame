@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { handicapShots, holesFor, type Course, type Length } from '../engine/course';
+import { handicapShots, holesFor, teeYards, type Course, type Length } from '../engine/course';
 import { currentHole, type Round } from '../engine/game';
 import type { Settings } from '../storage';
 import { Button, Choice, Paper, Row, Sign, T } from '../ui/parts';
@@ -16,16 +16,17 @@ const HOW = [
 ];
 
 export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume }: {
-  settings: Settings; course: Course; round: Round | null;
+  settings: Settings; course: Course | null; round: Round | null;
   onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void;
 }) {
   const [sure, setSure] = useState(false);
   const [how, setHow] = useState(false);
   const hc = settings.handicaps.map((h) => parseInt(h, 10) || 0) as [number, number];
-  const picked = holesFor(course, settings.length).map((i) => course.holes[i]!);
-  const shots = handicapShots(hc, picked).map((s) => s.reduce((a, b) => a + b, 0));
+  const picked = course ? holesFor(course, settings.length).map((i) => course.holes[i]!) : [];
+  const shots = picked.length ? handicapShots(hc, picked).map((s) => s.reduce((a, b) => a + b, 0)) : [0, 0];
   const names = settings.names.map((n, i) => n.trim() || `Player ${i ? 'B' : 'A'}`);
-  const short = course.holes.length <= 9;
+  const short = !course || course.holes.length <= 9;
+  const teeName = course?.tees.some((t) => t.name === settings.teeName) ? settings.teeName : course?.tees[0]?.name;
   const set = (key: 'names' | 'handicaps', i: 0 | 1, v: string) => {
     const pair = [...settings[key]] as [string, string];
     pair[i] = v;
@@ -56,15 +57,22 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
             </View>
           </Row>
         ))}
+        {!course ? (
+          <View style={{ gap: 12, paddingTop: 18 }}>
+            <T font="sign" size={23}>Where are you playing?</T>
+            <T>Photograph the club's scorecard and the Committee will copy out the pars and indexes. You only do it once for each course.</T>
+            <Button label="Add your course" onPress={onCourse} />
+          </View>
+        ) : (<>
         <Row style={{ marginTop: 16, alignItems: 'center', justifyContent: 'space-between' }}>
           <T font="sign" size={23} style={{ flex: 1 }}>{course.name}</T>
           <Button tone="plain" label="Change" onPress={onCourse} style={{ paddingHorizontal: 0 }} />
         </Row>
         {course.tees.length ? (
-          <Row style={{ marginTop: 4 }}>
+          <Row style={{ marginTop: 4, flexWrap: 'wrap' }}>
             {course.tees.map((t) => (
-              <Choice key={t.name} label={t.name} height={56} background={t.colour} on={settings.teeName === t.name}
-                sub={`${holesFor(course, settings.length).reduce((a, i) => a + t.yards[i]!, 0)} yds`} onPress={() => onChange({ teeName: t.name })} />
+              <Choice key={t.name} label={t.name} height={56} background={t.colour} on={teeName === t.name} style={{ minWidth: 80 }}
+                sub={teeYards(course, t, settings.length) === null ? undefined : `${teeYards(course, t, settings.length)} yds`} onPress={() => onChange({ teeName: t.name })} />
             ))}
           </Row>
         ) : null}
@@ -78,6 +86,7 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
         </T>
         <Button label={round && round.step !== 'finished' ? (sure ? 'Tap again to abandon that round' : 'Start a new round') : 'Call the meeting to order'}
           onPress={() => (round && round.step !== 'finished' && !sure ? setSure(true) : onStart())} />
+        </>)}
       </Paper>
       <Button tone="plain" label={how ? 'Hide the rules' : 'How it works'} onPress={() => setHow(!how)} />
       {how ? <Paper style={{ padding: 18, gap: 12 }}>{HOW.map((h) => <T key={h}>{h}</T>)}</Paper> : null}

@@ -1,5 +1,5 @@
 import {
-  CHAOS, FORMATS, PERSONALS, formatCard, isChaos, personalCard, suitsPar,
+  CHANGES_SCORE, CHAOS, FORMATS, PERSONALS, clash, formatCard, isChaos, personalCard, suitsPar,
   type ChaosId, type FormatId, type PersonalId, type Timing,
 } from './cards';
 import { handicapShots, holesFor, type Course, type Hole, type Length } from './course';
@@ -24,6 +24,8 @@ export interface Play {
   effect: PersonalId;
   cancelled?: boolean;
   swap?: { gave: PersonalId; got: PersonalId };
+  /** Fresh Paper: everything as it was before, in case it is overruled. */
+  undo?: { hand: PersonalId[]; pile: PersonalId[]; discard: PersonalId[] };
 }
 
 export interface HoleRecord {
@@ -59,7 +61,12 @@ export interface Round {
 
 export interface NewRound {
   names: Pair<string>; handicaps: Pair<number>; course: Course; length: Length; teeName: string | null; seed: number;
+  /** Cards seen last time. They go to the bottom of the piles so the next round feels different. */
+  recent?: readonly string[];
 }
+
+/** Telegrams shuffled into the notices: about two over nine holes and four over eighteen. */
+const CHAOS_IN_PLAY = { short: 7, long: 8 };
 
 const copy = (r: Round): Round => JSON.parse(JSON.stringify(r)) as Round;
 
@@ -68,20 +75,28 @@ export function startRound(o: NewRound): Round {
   const tee = o.course.tees.find((t) => t.name === o.teeName) ?? o.course.tees[0] ?? null;
   let seed = o.seed;
   let chaos: ChaosId[], formatPile: (FormatId | ChaosId)[], personalPile: PersonalId[];
+  const freshFirst = <T extends string>(ids: T[]) => [...ids.filter((id) => !o.recent?.includes(id)), ...ids.filter((id) => o.recent?.includes(id))];
   [chaos, seed] = shuffle(CHAOS.map((c) => c.id), seed);
-  const used = picked.length >= 18 ? chaos : chaos.slice(0, 2);
+  const used = freshFirst(chaos).slice(0, picked.length >= 18 ? CHAOS_IN_PLAY.long : CHAOS_IN_PLAY.short);
   [formatPile, seed] = shuffle([...FORMATS.map((f) => f.id), ...used], seed);
   [personalPile, seed] = shuffle(PERSONALS.map((c) => c.id), seed);
+  formatPile = freshFirst(formatPile);
+  personalPile = freshFirst(personalPile);
   const r: Round = {
     version: 1, names: o.names, handicaps: o.handicaps, courseName: o.course.name, courseId: o.course.id, length: o.length,
     tee: tee && { name: tee.name, colour: tee.colour },
-    holes: picked.map((i) => ({ ...o.course.holes[i]!, ...(tee ? { yards: tee.yards[i] } : {}) })),
+    holes: picked.map((i) => ({ ...o.course.holes[i]!, ...(tee?.yards[i] ? { yards: tee.yards[i]! } : {}) })),
     records: [], step: 'notice', seed, formatPile, formatDiscard: [], personalPile, personalDiscard: [], hands: [[], []],
   };
   for (let i = 0; i < 2; i++) { drawPersonal(r, 0); drawPersonal(r, 1); }
   turnOver(r);
   return r;
 }
+
+/** Every card that came out in a round. */
+export const cardsSeen = (r: Round): string[] => [
+  ...r.records.flatMap((x) => [x.format, ...(x.chaos ? [x.chaos] : [])]), ...r.personalDiscard, ...r.hands[0], ...r.hands[1],
+];
 
 function drawPersonal(r: Round, p: Player) {
   if (!r.personalPile.length) {
@@ -93,14 +108,14 @@ function drawPersonal(r: Round, p: Player) {
 }
 
 /** Next format that suits the par. Unsuitable ones go back in the pile; chaos is reported through onChaos. */
-function drawFormat(r: Round, par: number, onChaos?: (id: ChaosId) => boolean): FormatId {
+function drawFormat(r: Round, par: number, allowed: (id: FormatId) => boolean, onChaos?: (id: ChaosId) => boolean): FormatId {
   const skipped: (FormatId | ChaosId)[] = [];
   let found: FormatId | undefined;
   for (let pass = 0; pass < 2 && !found; pass++) {
     while (r.formatPile.length) {
       const id = r.formatPile.shift()!;
       if (isChaos(id)) { if (!onChaos?.(id)) skipped.push(id); continue; }
-      if (suitsPar(formatCard(id), par)) { found = id; break; }
+      if (suitsPar(formatCard(id), par) && allowed(id)) { found = id; break; }
       skipped.push(id);
     }
     if (!found) { [r.formatPile, r.seed] = shuffle(r.formatDiscard, r.seed); r.formatDiscard = []; }
@@ -113,12 +128,14 @@ function turnOver(r: Round) {
   const hole = r.holes[r.records.length]!;
   let chaos: ChaosId | null = null;
   const take = (id: ChaosId) => (chaos ? false : ((chaos = id), true));
-  const format = drawFormat(r, hole.par, take);
+  // A Jackpot on a notice with no points would be a poor joke.
+  const allowed = (id: FormatId) => !chaos || (!clash(chaos, id) && (chaos !== 'jackpot' || formatCard(id).points > 0));
+  const format = drawFormat(r, hole.par, allowed, take);
   const rec: HoleRecord = { format, chaos, plays: [], entry: null };
   if (rec.chaos === 'pass-it-on') r.hands = [r.hands[1], r.hands[0]];
   if (rec.chaos === 'jackpot') {
     const { totals } = scoreRound(r);
-    if (totals[0] !== totals[1]) rec.choices = [format, drawFormat(r, hole.par), drawFormat(r, hole.par)];
+    if (totals[0] !== totals[1]) rec.choices = [format, drawFormat(r, hole.par, allowed), drawFormat(r, hole.par, allowed)];
   }
   r.records.push(rec);
   r.step = 'notice';
@@ -152,7 +169,7 @@ export interface Scores { holes: HoleScore[]; totals: Pair<number>; carry: numbe
 const active = (rec: HoleRecord, p: Player, effect: PersonalId) =>
   rec.plays.some((x) => x.player === p && x.effect === effect && !x.cancelled);
 
-function scoreHole(rec: HoleRecord, par: number, shots: Pair<number>, carryIn: number): HoleScore {
+function scoreHole(rec: HoleRecord, par: number, shots: Pair<number>, carryIn: number, before: Pair<number>): HoleScore {
   const f = formatCard(rec.format), e = rec.entry!;
   const times = rec.chaos === 'jackpot' ? 2 : 1;
   const own: Pair<number> = [0, 0];
@@ -164,7 +181,10 @@ function scoreHole(rec: HoleRecord, par: number, shots: Pair<number>, carryIn: n
       const n = e.strokes[p] - (f.shots ? shots[p] : 0);
       return f.fullScore && active(rec, p, 'safety-net') ? Math.min(n, par + 1) : n;
     }) as Pair<number>;
+    const votes = active(rec, 0, 'casting-vote') !== active(rec, 1, 'casting-vote');
     if (net[0] !== net[1]) winner = net[0] < net[1] ? 0 : 1;
+    else if (votes) winner = active(rec, 0, 'casting-vote') ? 0 : 1;
+    else if (rec.chaos === 'underdog' && before[0] !== before[1]) winner = before[0] < before[1] ? 0 : 1;
     if (f.id === 'duel' && Math.abs(net[0] - net[1]) >= 2) value += 1;
   } else if (e.kind === 'nearest') winner = e.winner;
   else if (e.kind === 'bid') winner = e.made ? e.bidder : rivalOf(e.bidder);
@@ -187,10 +207,14 @@ function scoreHole(rec: HoleRecord, par: number, shots: Pair<number>, carryIn: n
   }
   const points: Pair<number> = [own[0], own[1]];
   if (winner !== null && f.id === 'heist') points[rivalOf(winner)] -= times;
-  if (f.id !== 'allies') {
+  if (f.entry !== 'allies') {
     for (const p of [0, 1] as Player[]) {
       if (!active(rec, p, 'double-down')) continue;
       if (own[p] > 0) points[p] *= 2; else points[p] -= 1;
+    }
+    for (const p of [0, 1] as Player[]) {
+      if (active(rec, rivalOf(p), 'function-tax') && own[p] > 0 && points[p] > 0) points[p] -= 1;
+      if (winner === rivalOf(p) && active(rec, p, 'runner-up')) points[p] += 1;
     }
   }
   if (winner !== null) points[winner] += carryIn;
@@ -204,13 +228,20 @@ export function scoreRound(r: Round): Scores {
   let carry = 0;
   r.records.forEach((rec, i) => {
     if (!rec.entry) return;
-    const s = scoreHole(rec, r.holes[i]!.par, [shots[0][i]!, shots[1][i]!], carry);
+    const s = scoreHole(rec, r.holes[i]!.par, [shots[0][i]!, shots[1][i]!], carry, [totals[0], totals[1]]);
     carry = s.carry;
     totals[0] += s.points[0]; totals[1] += s.points[1];
     holes.push(s);
   });
   if (holes.length === r.holes.length && carry) { totals[0] += carry / 2; totals[1] += carry / 2; carry = 0; }
   return { holes, totals, carry };
+}
+
+/** Heavy Crown: whoever is ahead when the hole begins, or the lower handicap if it's level. */
+export function onTheSpot(r: Round, hole: number): Player {
+  const { totals: [a, b] } = scoreRound({ ...r, records: r.records.slice(0, hole) });
+  if (a !== b) return a > b ? 0 : 1;
+  return r.handicaps[0] <= r.handicaps[1] ? 0 : 1;
 }
 
 /** Points up for grabs on the current hole, including carry-overs. */
@@ -222,13 +253,16 @@ export function stake(r: Round): { hole: number; carried: number } {
 
 // ---------- actions ----------
 
-/** The slip a Copycat would copy: the last one handed in, other than cards that only answer other cards. */
+/** Slips the app carries out by rearranging hands, or that only answer other slips. A Copycat passes over them. */
+const NOT_COPIED: readonly PersonalId[] = ['not-so-fast', 'blind-swap', 'fresh-paper'];
+
+/** The slip a Copycat would copy: the last one handed in that can be copied. */
 export function lastPlayed(r: Round): PersonalId | null {
   for (let i = r.records.length - 1; i >= 0; i--) {
     const plays = r.records[i]!.plays;
     for (let j = plays.length - 1; j >= 0; j--) {
       const e = plays[j]!.effect;
-      if (e !== 'not-so-fast' && e !== 'blind-swap') return e;
+      if (!NOT_COPIED.includes(e)) return e;
     }
   }
   return null;
@@ -241,6 +275,8 @@ export function blockedReason(r: Round, player: Player, card: PersonalId): strin
   if (rec.choices) return 'Choose the notice first.';
   if (rec.plays.some((p) => p.player === player)) return 'One slip per hole.';
   if (card === 'not-so-fast') return rec.plays.some((p) => p.player === rival && !p.cancelled) ? null : 'Your rival has not handed anything in.';
+  if (rec.plays.some((p) => p.player === rival && p.effect === 'office-closed' && !p.cancelled)) return 'Your rival has closed the office.';
+  if (card === 'fresh-paper') return r.hands[player].length < 2 ? 'You have no other slips to throw away.' : null;
   if (card === 'blind-swap') {
     if (r.hands[player].length < 2) return 'You have no other slip to give up.';
     return r.hands[rival].length ? null : 'Your rival has nothing to swap.';
@@ -254,8 +290,11 @@ export function blockedReason(r: Round, player: Player, card: PersonalId): strin
   const timing: Timing = personalCard(effect).timing;
   if (timing === 'before' && r.step !== 'notice') return 'Too late. You have teed off.';
   if (timing === 'during' && r.step === 'notice') return 'Wait until you have teed off.';
-  if (effect === 'double-down' && f.id === 'allies') return 'There are no points on this hole.';
-  if (effect === 'safety-net' && !(f.entry === 'strokes' && f.fullScore)) return 'It has no effect on this notice.';
+  if ((effect === 'double-down' || effect === 'function-tax' || effect === 'runner-up') && f.entry === 'allies') return 'There are no points on this hole.';
+  if (effect === 'runner-up' && f.entry === 'exact') return 'It has no effect on this notice.';
+  if ((effect === 'safety-net' || effect === 'casting-vote') && f.entry !== 'strokes') return 'It has no effect on this notice.';
+  if (CHANGES_SCORE.includes(effect) && !f.fullScore) return 'Scores are not compared on this notice.';
+  if (effect === 'private-road' && currentHole(r).par < 4) return 'Not valid on a par 3.';
   return null;
 }
 
@@ -303,12 +342,25 @@ export function act(round: Round, a: Action): Round {
       if (card === 'not-so-fast') {
         const target = [...rec.plays].reverse().find((p) => p.player === rival && !p.cancelled)!;
         target.cancelled = true;
+        if (target.undo) {
+          r.hands[rival] = target.undo.hand;
+          r.personalPile = target.undo.pile;
+          r.personalDiscard = target.undo.discard;
+          delete target.undo;
+        }
         if (target.swap) {
           if (removeOne(r.hands[rival], target.swap.got)) r.hands[player].push(target.swap.got);
           if (removeOne(r.hands[player], target.swap.gave)) r.hands[rival].push(target.swap.gave);
         }
       }
       r.personalDiscard.push(card);
+      if (card === 'fresh-paper') {
+        const hand = r.hands[player];
+        play.undo = { hand: [...hand], pile: [...r.personalPile], discard: [...r.personalDiscard] };
+        r.personalDiscard.push(...hand);
+        r.hands[player] = [];
+        hand.forEach(() => drawPersonal(r, player));
+      }
       rec.plays.push(play);
       return r;
     }
@@ -319,9 +371,10 @@ export function act(round: Round, a: Action): Round {
       const i = currentIndex(r);
       const { draws } = scoreRound(r).holes[i]!;
       if (!isLastHole(r)) {
-        const extra = r.holes.length >= 18 && i === 8;
-        for (const p of [0, 1] as Player[]) { if (draws[p]) drawPersonal(r, p); if (extra) drawPersonal(r, p); }
+        const extra = (r.holes.length >= 18 && i === 8 ? 1 : 0) + (rec.chaos === 'extra-post' ? 1 : 0);
+        for (const p of [0, 1] as Player[]) for (let n = extra + (draws[p] ? 1 : 0); n > 0; n--) drawPersonal(r, p);
       }
+      rec.plays.forEach((p) => delete p.undo);
       r.step = 'signed';
       return r;
     }

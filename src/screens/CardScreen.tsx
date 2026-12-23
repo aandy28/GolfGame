@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { formatCard } from '../engine/cards';
 import { handicapShots } from '../engine/course';
-import { currentHole, currentIndex, currentRecord, isLastHole, mustDiscard, scoreRound, type Entry, type Round } from '../engine/game';
+import { currentHole, currentIndex, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, type Entry, type Round } from '../engine/game';
 import { Button, Paper, Row, T } from '../ui/parts';
 import { C } from '../ui/theme';
 import { cell, drawLabel, pointsLabel, stampLabel } from '../ui/words';
@@ -36,7 +36,7 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
   useEffect(() => setNine(at > 8 ? 1 : 0), [at]);
   const tooMany = mustDiscard(round);
   const from = nine * 9, shown = round.holes.slice(from, from + 9);
-  const yards = round.holes[0]!.yards !== undefined;
+  const yards = round.holes.some((h) => h.yards);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 10, gap: 10 }} keyboardShouldPersistTaps="handled">
@@ -73,7 +73,7 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
                 onPress={() => e && setFixing(fixing?.hole === i ? null : { hole: i, draft: draftFrom(e) })} style={[styles.row, { minHeight: live ? 42 : 36 }]}>
                 <T font="sign" size={live ? 25 : 17} style={styles.no}>{h.number}</T>
                 <T size={16} style={styles.par}>{h.par}</T>
-                {yards ? <View style={[styles.yds, styles.box, { backgroundColor: round.tee?.colour, borderLeftWidth: 0 }]}><T size={16}>{h.yards}</T></View> : null}
+                {yards ? <View style={[styles.yds, styles.box, { backgroundColor: round.tee?.colour, borderLeftWidth: 0 }]}><T size={16}>{h.yards ?? ''}</T></View> : null}
                 <T size={16} color={C.red} style={styles.si}>{h.index}</T>
                 {box(0)}{box(1)}
                 <View style={[styles.pts, styles.box]}><T size={14} font="bold" color={C.red} numberOfLines={1} adjustsFontSizeToFit>{s ? pointsLabel(s, names) : ''}</T></View>
@@ -82,12 +82,12 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
                 <View style={styles.pad}>
                   <T size={16} font="bold">{formatCard(r.format).name}: put it right</T>
                   <ScoreEntry format={formatCard(r.format)} par={h.par} names={names} draft={fixing.draft} onDraft={(d) => setFixing({ hole: i, draft: d })}
-                    label="Correct the record" onDone={(entry) => { onCorrect(i, entry); setFixing(null); }} />
+                    spot={onTheSpot(round, i)} label="Correct the record" onDone={(entry) => { onCorrect(i, entry); setFixing(null); }} />
                   <Button tone="plain" label="Leave it as it was" onPress={() => setFixing(null)} />
                 </View>
               ) : live && round.step === 'playing' ? (
                 <View style={styles.pad}>
-                  <ScoreEntry format={formatCard(rec.format)} par={h.par} names={names} draft={draft} onDraft={onDraft} label={`Sign for hole ${h.number}`} onDone={onSign} />
+                  <ScoreEntry format={formatCard(rec.format)} par={h.par} names={names} draft={draft} onDraft={onDraft} spot={onTheSpot(round, i)} label={`Sign for hole ${h.number}`} onDone={onSign} />
                 </View>
               ) : live && s ? (
                 <View style={styles.pad}>

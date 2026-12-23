@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { courseProblems, type Course } from '../engine/course';
+import { courseProblems, teeYards, type Course, type Tee } from '../engine/course';
 import type { Scan } from '../engine/scan';
 import { canScan, scanCard } from '../photo';
 import { Button, Choice, Paper, Row, T } from '../ui/parts';
 import { C, F } from '../ui/theme';
 
 /** doubtful: holes whose par was worked out from the yardage and hasn't been confirmed yet. */
-interface Draft { id: string; name: string; pars: number[]; indexes: string[]; doubtful: number[]; scanned?: boolean; }
-const blank = (): Draft => ({ id: `course-${Date.now()}`, name: '', pars: Array(18).fill(4), indexes: Array(18).fill(''), doubtful: [] });
+interface Draft { id: string; name: string; pars: number[]; indexes: string[]; doubtful: number[]; scanned?: boolean; tees: (Tee & { keep: boolean })[]; }
+const blank = (): Draft => ({ id: `course-${Date.now()}`, name: '', pars: Array(18).fill(4), indexes: Array(18).fill(''), doubtful: [], tees: [] });
 const fromScan = (s: Scan): Draft => ({
-  ...blank(), scanned: true, pars: s.holes.map((h) => h.par), indexes: s.holes.map((h) => (h.index === null ? '' : String(h.index))),
+  ...blank(), scanned: true, tees: s.tees.map((t) => ({ ...t, keep: true })), pars: s.holes.map((h) => h.par), indexes: s.holes.map((h) => (h.index === null ? '' : String(h.index))),
   doubtful: s.holes.flatMap((h, i) => (h.parRead ? [] : [i])),
 });
 const played = (at?: number) => (at ? `Last played ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Not played yet');
@@ -45,6 +45,19 @@ export function CourseScreen({ courses, chosen, playedAt, onChoose, onSave, onDe
           <T size={15} font="semi">Course name</T>
           <TextInput accessibilityLabel="Course name" style={styles.name} value={draft.name} maxLength={24} onChangeText={(name) => setDraft({ ...draft, name })} />
           <Row style={{ marginVertical: 14 }}>{[9, 18].map((n) => <Choice key={n} label={`${n} holes`} on={draft.pars.length === n} onPress={() => resize(n)} />)}</Row>
+          {draft.tees.length && draft.tees[0]!.yards.length === draft.pars.length ? (
+            <View style={{ marginBottom: 14, gap: 8 }}>
+              <T size={15} font="semi">Tees found. Tap to leave one out.</T>
+              <Row style={{ flexWrap: 'wrap' }}>
+                {draft.tees.map((t) => {
+                  const total = teeYards({ id: '', name: '', holes, tees: [] }, t, 'full');
+                  return <Choice key={t.name} label={t.name} sub={!t.keep ? 'Left out' : total === null ? 'Some missing' : `${total} yds`} on={t.keep} background={t.keep ? t.colour : C.white} height={56} style={{ minWidth: 96 }}
+                    onPress={() => setDraft({ ...draft, tees: draft.tees.map((x) => (x.name === t.name ? { ...x, keep: !x.keep } : x)) })} />;
+                })}
+              </Row>
+              <T size={15}>Leave out a tee whose par or index is different, such as red on many cards.</T>
+            </View>
+          ) : null}
           <Row style={styles.head}><T font="bold" size={15} style={{ width: 40 }}>Hole</T><T font="bold" size={15} style={{ flex: 1 }}>Par</T><T font="bold" size={15} color={C.red} style={{ width: 64, textAlign: 'center' }}>Index</T></Row>
           {draft.pars.map((par, i) => (
             <Row key={i} style={styles.row}>
@@ -61,7 +74,7 @@ export function CourseScreen({ courses, chosen, playedAt, onChoose, onSave, onDe
           {tried && problems.length ? <View accessibilityLiveRegion="polite" style={{ marginTop: 14 }}>{problems.map((p) => <T key={p} color={C.red} font="semi">{p}</T>)}</View> : null}
           <Button label="Save this course" style={{ marginTop: 16 }} onPress={() => {
             if (problems.length) return setTried(true);
-            onSave({ id: draft.id, name: draft.name.trim(), holes, tees: [] });
+            onSave({ id: draft.id, name: draft.name.trim(), holes, tees: draft.tees.filter((t) => t.keep && t.yards.length === holes.length).map(({ keep: _keep, ...t }) => t) });
           }} />
         </Paper>
         <Button tone="plain" label="Back to courses" onPress={() => setDraft(null)} />
@@ -70,23 +83,21 @@ export function CourseScreen({ courses, chosen, playedAt, onChoose, onSave, onDe
   }
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <T accessibilityRole="header" font="sign" size={30}>Where are you playing?</T>
+      <T accessibilityRole="header" font="sign" size={30}>{courses.length ? 'Your courses' : 'Add your course'}</T>
       {courses.map((c) => (
         <Paper key={c.id} style={{ padding: 16, gap: 10 }}>
           <T font="sign" size={22}>{c.name}</T>
           <T>{c.holes.length} holes, par {c.holes.reduce((a, h) => a + h.par, 0)}. {played(playedAt[c.id])}.</T>
           <Button label={c.id === chosen ? 'Playing here' : 'Play here'} onPress={() => onChoose(c.id)} />
-          {c.builtIn ? null : (
-            <Row style={{ justifyContent: 'space-around' }}>
-              <Button tone="plain" label="Edit" onPress={() => { setTried(false); setDraft({ id: c.id, name: c.name, pars: c.holes.map((h) => h.par), indexes: c.holes.map((h) => String(h.index)), doubtful: [] }); }} />
+          <Row style={{ justifyContent: 'space-around' }}>
+              <Button tone="plain" label="Edit" onPress={() => { setTried(false); setDraft({ id: c.id, name: c.name, pars: c.holes.map((h) => h.par), indexes: c.holes.map((h) => String(h.index)), doubtful: [], tees: c.tees.map((t) => ({ ...t, keep: true })) }); }} />
               <Button tone="plain" label={doomed === c.id ? 'Tap again to delete' : 'Delete'} onPress={() => (doomed === c.id ? onDelete(c.id) : setDoomed(c.id))} />
-            </Row>
-          )}
+          </Row>
         </Paper>
       ))}
       {canScan ? (
         <Paper style={{ padding: 16, gap: 10 }}>
-          <T font="sign" size={22}>Add a course from its scorecard</T>
+          <T font="sign" size={22}>From the club's scorecard</T>
           <T>Lay the card flat and fill the picture with it. The photo is read on your phone, not sent anywhere.</T>
           {reading ? (
             <Row style={{ alignItems: 'center', minHeight: 56 }}><ActivityIndicator color={C.ink} /><T accessibilityLiveRegion="polite">The Committee is reading. Please wait.</T></Row>
@@ -99,7 +110,7 @@ export function CourseScreen({ courses, chosen, playedAt, onChoose, onSave, onDe
           {trouble ? <T accessibilityLiveRegion="polite" font="semi" color={C.red}>{trouble}</T> : null}
         </Paper>
       ) : null}
-      <Button tone={canScan ? 'plain' : 'solid'} label="Type in another course" onPress={() => { setTried(false); setDraft(blank()); }} />
+      <Button tone={canScan ? 'plain' : 'solid'} label={courses.length ? 'Type in another course' : 'Type it in instead'} onPress={() => { setTried(false); setDraft(blank()); }} />
       <Button tone="plain" label="Back" onPress={onClose} />
     </ScrollView>
   );

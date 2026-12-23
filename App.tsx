@@ -6,8 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { CRICKET_ST_THOMAS, type Course } from './src/engine/course';
-import { act, startRound, type Action, type Player, type Round } from './src/engine/game';
+import type { Course } from './src/engine/course';
+import { act, startRound, cardsSeen, type Action, type Player, type Round } from './src/engine/game';
 import { CardScreen } from './src/screens/CardScreen';
 import { CourseScreen } from './src/screens/CourseScreen';
 import { EnvelopeScreen } from './src/screens/EnvelopeScreen';
@@ -61,8 +61,8 @@ export default function App() {
 
   const { settings, round } = data;
   const { playedAt } = data;
-  const courses: Course[] = [CRICKET_ST_THOMAS, ...data.courses].sort((a, b) => (playedAt[b.id] ?? 0) - (playedAt[a.id] ?? 0));
-  const course = courses.find((c) => c.id === settings.courseId) ?? CRICKET_ST_THOMAS;
+  const courses: Course[] = [...data.courses].sort((a, b) => (playedAt[b.id] ?? 0) - (playedAt[a.id] ?? 0));
+  const course = courses.find((c) => c.id === settings.courseId) ?? courses[0] ?? null;
   const update = (part: Partial<Saved>) => setData((d) => d && { ...d, ...part });
   const setSettings = (part: Partial<Saved['settings']>) => update({ settings: { ...settings, ...part } });
   const go = (action: Action): Round => { const next = act(round!, action); update({ round: next }); return next; };
@@ -72,8 +72,10 @@ export default function App() {
     const handicaps = again?.handicaps ?? (settings.handicaps.map((h) => parseInt(h, 10) || 0) as [number, number]);
     // A rematch uses the same course if it still exists.
     const where = again ? courses.find((c) => c.id === again.courseId) ?? course : course;
+    if (!where) return setScreen({ at: 'courses' });
     const teeName = again?.tee?.name ?? settings.teeName;
-    update({ playedAt: { ...playedAt, [where.id]: Date.now() }, round: startRound({ names, handicaps, course: where, length: where.holes.length <= 9 ? 'full' : again?.length ?? settings.length, teeName, seed: Date.now() | 0 }) });
+    const recent = round ? cardsSeen(round) : data.recent;
+    update({ recent, playedAt: { ...playedAt, [where.id]: Date.now() }, round: startRound({ names, handicaps, course: where, length: where.holes.length <= 9 ? 'full' : again?.length ?? settings.length, teeName, seed: Date.now() | 0, recent }) });
     setDraft(emptyDraft());
     setScreen({ at: 'notice' });
   };
@@ -81,7 +83,7 @@ export default function App() {
   const body = () => {
     if (screen.at === 'courses') {
       return (
-        <CourseScreen courses={courses} chosen={course.id} playedAt={playedAt} onClose={() => setScreen({ at: 'start' })}
+        <CourseScreen courses={courses} chosen={course?.id ?? ''} playedAt={playedAt} onClose={() => setScreen({ at: 'start' })}
           onChoose={(courseId) => { setSettings({ courseId }); setScreen({ at: 'start' }); }}
           onDelete={(id) => update({ courses: data.courses.filter((c) => c.id !== id) })}
           onSave={(c) => {

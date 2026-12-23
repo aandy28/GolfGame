@@ -1,23 +1,14 @@
 export interface Hole { number: number; par: number; index: number; }
-export interface Tee { name: string; colour: string; yards: number[]; }
-export interface Course { id: string; name: string; holes: Hole[]; tees: Tee[]; builtIn?: boolean; }
+/** yards has null where the scorecard couldn't be read. */
+export interface Tee { name: string; colour: string; yards: (number | null)[]; }
+export interface Course { id: string; name: string; holes: Hole[]; tees: Tee[]; }
 export type Length = 'front' | 'back' | 'full';
 
-const PAR = [4, 4, 3, 4, 5, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 3, 4, 4];
-const INDEX = [5, 17, 11, 1, 7, 15, 9, 13, 3, 14, 4, 10, 16, 8, 2, 12, 18, 6];
-
-/** Copied from the club's printed card, December 2026. Red tees have their own par and index and aren't included. */
-export const CRICKET_ST_THOMAS: Course = {
-  id: 'cricket-st-thomas',
-  name: 'Cricket St Thomas',
-  builtIn: true,
-  holes: PAR.map((par, i) => ({ number: i + 1, par, index: INDEX[i]! })),
-  tees: [
-    { name: 'White', colour: '#ffffff', yards: [382, 290, 204, 356, 491, 294, 335, 114, 398, 335, 329, 169, 108, 348, 366, 154, 275, 298] },
-    { name: 'Yellow', colour: '#f8cf73', yards: [340, 271, 155, 350, 491, 273, 321, 114, 380, 326, 321, 169, 105, 348, 362, 154, 263, 286] },
-    { name: 'Blue', colour: '#b5dfe8', yards: [340, 263, 182, 342, 449, 270, 280, 122, 380, 338, 318, 162, 104, 307, 352, 144, 243, 266] },
-  ],
-};
+/** Length of the round from a tee, or null if any hole is missing. */
+export function teeYards(course: Course, tee: Tee, length: Length): number | null {
+  const yards = holesFor(course, length).map((i) => tee.yards[i] ?? null);
+  return yards.some((y) => y === null) ? null : yards.reduce<number>((a, y) => a + y!, 0);
+}
 
 /** Positions in course.holes that a round of this length covers. */
 export function holesFor(course: Course, length: Length): number[] {
