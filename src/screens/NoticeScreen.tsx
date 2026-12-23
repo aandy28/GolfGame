@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { chaosCard, formatCard, linesFor, personalCard, ruleFor, type FormatId } from '../engine/cards';
 import { handicapShots } from '../engine/course';
@@ -30,7 +30,7 @@ export function HandedIn({ round }: { round: Round }) {
 const titleSize = (name: string, screen: number) => Math.min(48, (screen - 100) / (Math.max(...name.split(' ').map((w) => w.length)) * 0.92)) / SIGN_SCALE;
 
 export function NoticeScreen({ round, onChoose, onCard, onCancelHole, onCancelRound }: { round: Round; onChoose: (f: FormatId) => void; onCard: () => void; onCancelHole: () => void; onCancelRound: () => void }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width } = useWindowDimensions();
   const rec = currentRecord(round), hole = currentHole(round), f = formatCard(rec.format), i = currentIndex(round);
   const shots = handicapShots(round.handicaps, round.holes), { totals } = scoreRound(round), pot = stake(round), pick = chooser(round);

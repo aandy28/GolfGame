@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { formatCard } from '../engine/cards';
 import { scoreRound, type Round } from '../engine/game';
@@ -10,7 +10,7 @@ import { list, plural, pointsLabel } from '../ui/words';
 const HELD = { front: 'front nine', back: 'back nine', full: 'all 18 holes' } as const;
 
 export function MinutesScreen({ round, onRematch, onHome, onFix, onCancelHole, onCancelRound }: { round: Round; onCancelHole: () => void; onCancelRound: () => void; onRematch: () => void; onHome: () => void; onFix: () => void }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { totals, holes, unclaimed } = scoreRound(round), group = round.names.length > 2;
   const table = round.names.map((name, p) => ({ name, points: totals[p]! })).sort((a, b) => b.points - a.points);
   const top = table.filter((x) => x.points === table[0]!.points).map((x) => x.name);

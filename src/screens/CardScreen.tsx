@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { formatCard } from '../engine/cards';
 import { handicapShots } from '../engine/course';
@@ -30,7 +30,7 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
   round: Round; draft: Draft; onDraft: (d: Draft) => void; onSign: (e: Entry) => void; onCorrect: (hole: number, e: Entry) => void;
   onNext: () => void; onNotice: () => void; onEnvelope: (p: Player) => void; onCancelHole: () => void; onCancelRound: () => void;
 }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const at = currentIndex(round), rec = currentRecord(round), last = isLastHole(round), names = round.names;
   const shots = handicapShots(round.handicaps, round.holes), scores = scoreRound(round);
   const [fixing, setFixing] = useState<{ hole: number; draft: Draft } | null>(null);
