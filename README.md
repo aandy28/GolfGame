@@ -4,8 +4,8 @@ A card game for two golfers, played during a real round. Each hole has a notice 
 
 ## Put it on an Android phone
 
-1. On the phone, open this repository's **Releases** page while signed in to GitHub.
-2. Under **Latest build**, download `by-order.apk` and open it.
+1. On the phone, open https://aandy28.github.io/GolfGame/ and tap **Download for Android**.
+2. Open `by-order.apk` when it has downloaded.
 3. If Android asks, allow your browser to install apps.
 
 Every push to `main` runs the tests, builds a new APK and replaces that file. New builds install over the old one and keep your courses and current round.
@@ -30,6 +30,7 @@ Reading a scorecard photo uses native code, so Expo Go won't run the app.
 | `src/engine` | Cards, courses, handicaps, scoring and scorecard reading. No screens. |
 | `src/screens` | One file per screen |
 | `src/ui` | Shared buttons, signs, envelopes, colours and wording |
+| `site` | The landing page, published to GitHub Pages |
 | `src/__tests__` | Tests, including hundreds of simulated rounds |
 
 ## Privacy

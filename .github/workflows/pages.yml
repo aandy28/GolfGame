@@ -1,0 +1,59 @@
+name: Landing page
+
+# Publishes site/ to GitHub Pages with the newest test build beside it.
+# In the repository's settings, Pages must have "GitHub Actions" as its source.
+on:
+  workflow_run:
+    workflows: [Android]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    # A pull request from a fork can also have a branch called main, so check what started the build.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - name: Fetch the latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download latest --pattern by-order.apk --dir site --clobber
+      - uses: actions/configure-pages@v6
+        id: pages
+      - name: Give link previews a full address for their picture
+        env:
+          BASE: ${{ steps.pages.outputs.base_url }}
+        run: sed -i "s#content=\"assets/og.png\"#content=\"${BASE%/}/assets/og.png\"#" site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

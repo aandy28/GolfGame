@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>By Order: a card game for two golfers</title>
+<meta name="description" content="A free Android card game for two golfers, played during a real round. Every hole has a new rule, and each of you holds slips to help yourself or annoy your rival.">
+<meta name="theme-color" content="#dde5df">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="By Order: a card game for two golfers">
+<meta property="og:description" content="A free Android card game, played during a real round. Every hole has a new rule for both of you.">
+<meta property="og:image" content="assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A green club sign reading By Order, with a pink complaint slip called Club Thief and a yellow telegram called Musical Balls.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="fonts/sign-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to how it works</a>
+
+<header class="front wrap">
+  <div class="hung">
+    <div class="sign masthead">
+      <div class="enamel">
+        <p class="small">Notice to players</p>
+        <h1>BY ORDER</h1>
+        <p class="lead">A free card game for two golfers, played on one Android phone during a real round.</p>
+        <p class="aside">Every hole has a new rule. Some of them are fair.</p>
+      </div>
+    </div>
+    <div class="hooks" aria-hidden="true"></div>
+    <a class="plate button" href="by-order.apk" download>Download for Android</a>
+  </div>
+
+  <div class="paper memo">
+    <p><strong>This is an Android test build.</strong> It is not on the Play Store yet, so Android will ask your permission to install it. <a href="#install">How to install it</a></p>
+    <p>No account and no adverts. Once it's on your phone it works without a signal.</p>
+  </div>
+
+  <figure class="print tilt">
+    <img src="assets/telegram-hole.webp" width="780" height="1560" alt="The app on hole 7. A yellow telegram, Blackout, bans GPS, lasers and yardage signs. Below it a green sign, Wedge Embargo, says nothing more lofted than a 9-iron may be used. Two envelopes at the bottom belong to Sam and Alex.">
+  </figure>
+</header>
+
+<main id="main">
+
+<section class="wrap" aria-labelledby="hole">
+  <div class="paper card">
+    <div class="card-top">
+      <h2 id="hole">How a hole works</h2>
+      <p>This is hole 4 of a match between Sam and Alex. The app shows the rule, keeps the slips and does the scoring.</p>
+    </div>
+    <table>
+      <caption class="hide">Hole 4 on the scorecard</caption>
+      <thead><tr><th scope="col">Hole</th><th scope="col">Par</th><th scope="col" class="yel">Yards</th><th scope="col" class="red">Index</th><th scope="col">Sam</th><th scope="col">Alex</th><th scope="col">Points</th></tr></thead>
+      <tbody><tr><th scope="row">4</th><td>4</td><td class="yel">376</td><td class="red">3</td><td class="pen">5<span class="dot" aria-hidden="true"></span><span class="hide">, with a handicap shot</span></td><td class="pen">5</td><td class="red pts">Sam +2</td></tr></tbody>
+    </table>
+    <ol class="play">
+      <li>
+        <h3>Read the notice</h3>
+        <p>It's a rule for both of you, and it's worth points. On this hole, the first to speak adds a shot.</p>
+        <img class="notice" src="assets/notice.webp" width="780" height="1560" loading="lazy" alt="Hole 4, par 4, 376 yards. Sam gets a shot. The sign reads Strict Silence: after the first tee shot, the first to speak adds one shot to their score. A yellow plate below says 2 points.">
+      </li>
+      <li>
+        <h3>Look in your envelope</h3>
+        <p>Your slips are private. You may hand in one a hole. Alex uses a complaint to take away one of Sam's clubs.</p>
+        <img src="assets/envelope.webp" width="780" height="1560" loading="lazy" alt="Alex's open envelope, showing a pink complaint slip against Sam. Club Thief: one of your rival's clubs is confiscated for this hole. A button says Hand it in.">
+      </li>
+      <li>
+        <h3>Play, then fill in the card</h3>
+        <p>Tap what you each took. The dot in Sam's box is a handicap shot, which the app has already worked out.</p>
+        <img class="score" src="assets/score.webp" width="780" height="1560" loading="lazy" alt="A scorecard for Fernley Heath with hole 4 highlighted. Sam and Alex have each picked 5, and a button says Sign for hole 4.">
+      </li>
+      <li>
+        <h3>Sign for it</h3>
+        <p>Both took 5, so Sam's shot wins the hole. Alex lost, and draws another slip as compensation.</p>
+        <img class="signed" src="assets/signed.webp" width="780" height="1560" loading="lazy" alt="The same scorecard after signing. A red rubber stamp says Sam plus 2, beside the words: Alex draws a slip from the Committee.">
+      </li>
+    </ol>
+    <p class="slow">PLEASE AVOID SLOW PLAY AT ALL TIMES</p>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="cards">
+  <h2 id="cards">There are 100 cards. Here are eight.</h2>
+
+  <div class="signs">
+    <p class="label"><strong>Notices</strong> go up on every hole and apply to both of you. There are 36.</p>
+    <article class="posted second">
+      <div class="sign"><div class="enamel">
+        <p class="small">Notice to players</p>
+        <h3>SECOND OPINION</h3>
+        <p class="rule">Hit two tee shots each. Your rival picks which one you play.</p>
+        <p class="aside">They will consider only your best interests.</p>
+      </div></div>
+      <div class="hooks" aria-hidden="true"></div><p class="plate">2 POINTS</p>
+    </article>
+    <article class="posted heist">
+      <div class="sign"><div class="enamel">
+        <p class="small">Notice to players</p>
+        <h3>THE HEIST</h3>
+        <p class="rule">The winner scores a point and takes one from their rival.</p>
+        <p class="aside">The Committee saw nothing.</p>
+      </div></div>
+      <div class="hooks" aria-hidden="true"></div><p class="plate">1 POINT</p>
+    </article>
+    <article class="posted allies">
+      <div class="sign"><div class="enamel">
+        <p class="small">Notice to players</p>
+        <h3>UNLIKELY ALLIES</h3>
+        <p class="rule">Share one ball and take alternate shots. Bogey or better and you each draw a slip.</p>
+        <p class="aside">Blame shall be divided equally.</p>
+      </div></div>
+      <div class="hooks" aria-hidden="true"></div><p class="plate">NO POINTS</p>
+    </article>
+  </div>
+
+  <div class="post">
+    <div>
+      <p class="label"><strong>Slips</strong> live in your envelope, three at most. Blue permits help you. Pink complaints hinder your rival. There are 48.</p>
+      <div class="envelope">
+        <article class="slip permit">
+          <p class="slip-top"><span>Permit</span><span>No. 15</span></p>
+          <h3>Out of Jail</h3>
+          <p>The bearer is released from the trees. Drop on the nearest fairway, no nearer the hole, no penalty.</p>
+          <p class="when">Valid in the trees.</p>
+        </article>
+        <article class="slip complaint">
+          <p class="slip-top"><span>Complaint</span><span>No. 23</span></p>
+          <h3>Again, Please</h3>
+          <p>That shot was far too good. Your rival shall play it again. Putts are exempt.</p>
+          <p class="when">Hand in straight after their shot.</p>
+        </article>
+        <article class="slip complaint">
+          <p class="slip-top"><span>Complaint</span><span>No. 59</span></p>
+          <h3>Thank-You Note</h3>
+          <p>Your rival must thank their ball aloud after every shot until holed out. Forgetting adds one shot, once only.</p>
+          <p class="when">Valid once both have teed off.</p>
+        </article>
+        <div class="pocket" aria-hidden="true"><span>Sam only</span></div>
+      </div>
+    </div>
+    <div class="wires">
+      <p class="label"><strong>Telegrams</strong> arrive now and then and upset the hole for both of you. There are 16.</p>
+      <article class="telegram">
+        <div class="wire-top"><p>Urgent telegram</p><h3>Musical Balls</h3></div>
+        <p class="tape"><span>SWAP BALLS AFTER</span> <span>THE TEE SHOTS STOP</span> <span>NO SULKING STOP</span></p>
+      </article>
+      <article class="telegram">
+        <div class="wire-top"><p>Urgent telegram</p><h3>Pass It On</h3></div>
+        <p class="tape"><span>ENVELOPES HAVE BEEN</span> <span>SWAPPED STOP</span> <span>LOOK AGAIN STOP</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="wrap course" aria-labelledby="course">
+  <div class="paper form">
+    <h2 id="course">First, photograph the scorecard</h2>
+    <p>The app starts with no courses in it. You add yours from the club's own scorecard, once for each course.</p>
+    <dl>
+      <div><dt>What you need</dt><dd>The scorecard, laid flat in good light, and your phone's camera. A photo you already have will do.</dd></div>
+      <div><dt>What the phone reads</dt><dd>The tees and their yardages, and the par and stroke index of each hole.</dd></div>
+      <div><dt>What you check</dt><dd>Everything, against the card. A missed index is left blank for you to fill in. A par worked out from the yardage is marked in yellow.</dd></div>
+      <div><dt>What is saved</dt><dd>The course name, tees, pars and indexes, on your phone, ready for your next match there.</dd></div>
+      <div><dt>What happens to the photo</dt><dd>It is read on your phone. The app doesn't upload it or keep it.</dd></div>
+    </dl>
+    <p>If a card won't read, you can type the pars and indexes in instead.</p>
+  </div>
+  <figure class="print">
+    <img src="assets/course.webp" width="780" height="1560" loading="lazy" alt="A screen headed Check it against the card. The course name, Fernley Heath, is in handwriting. White, yellow, blue and red tees were found. Each hole has a par marked in yellow and an empty box for its index.">
+    <figcaption>Checking a course. Here the tees were found, the pars were worked out from the yardages, and the indexes are left for you.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" aria-labelledby="rules">
+  <div class="paper sheet">
+    <h2 id="rules">Local rules</h2>
+    <ol>
+      <li><strong>Two players only.</strong> You share one phone. Each envelope stays sealed until its owner opens it.</li>
+      <li><strong>Social rounds only.</strong> Some cards break the Rules of Golf, so keep it out of competitions and don't return the score for your handicap.</li>
+      <li><strong>Handicaps count.</strong> Type in both. The app works out who gets shots and marks them on the card.</li>
+      <li><strong>Ties carry over.</strong> If nobody wins a hole, its points usually go on to the next one.</li>
+      <li><strong>You are the referees.</strong> The app keeps the score. Carrying out the rules on the course is up to the two of you.</li>
+      <li><strong>Nine holes or eighteen.</strong> Play the front nine, the back nine or the lot.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap finish" aria-labelledby="minutes">
+  <figure class="print">
+    <img class="minutes" src="assets/minutes.webp" width="780" height="1560" loading="lazy" alt="The minutes of a match over nine holes. Sam carries the motion, 12 points to 4. Every hole is listed with its notice and who won it, ending: Resolved, that Alex buys the drinks.">
+  </figure>
+  <div>
+    <h2 id="minutes">The round ends with the minutes</h2>
+    <p class="on-wall">They list every hole, who won it and who is buying the drinks.</p>
+    <div class="paper memo" id="install">
+      <h3>To install it</h3>
+      <ol>
+        <li>Open this page on your Android phone and tap the button below.</li>
+        <li>Open the file, by-order.apk, when it has downloaded.</li>
+        <li>Android will ask whether to allow apps from your browser, because this one isn't from the Play Store. Allow it, then tap Install. It may also warn you that it doesn't know the developer.</li>
+      </ol>
+      <p>It's a test build, so expect the odd fault. There is no iPhone version.</p>
+      <a class="plate button" href="by-order.apk" download>Download for Android</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>By Order is a game. The Committee is made up, Fernley Heath doesn't exist, and no golf club has approved any of this.</p>
+    <p>The <a href="https://github.com/aandy28/GolfGame">code is open to read on GitHub</a>. This page has no tracking code, and its <a href="fonts/README.txt">fonts are free ones</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
