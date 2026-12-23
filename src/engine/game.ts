@@ -2,7 +2,7 @@ import {
   CHANGES_SCORE, CHAOS, FORMATS, PERSONALS, clash, formatCard, isChaos, personalCard, suitsPar,
   type ChaosId, type FormatId, type PersonalId, type Timing,
 } from './cards';
-import { handicapShots, holesFor, type Course, type Hole, type Length } from './course';
+import { handicapShots, holesFor, holesFrom, type Course, type Hole, type Length } from './course';
 import { next, shuffle } from './rng';
 
 export type Player = 0 | 1;
@@ -85,7 +85,7 @@ export function startRound(o: NewRound): Round {
   const r: Round = {
     version: 1, names: o.names, handicaps: o.handicaps, courseName: o.course.name, courseId: o.course.id, length: o.length,
     tee: tee && { name: tee.name, colour: tee.colour },
-    holes: picked.map((i) => ({ ...o.course.holes[i]!, ...(tee?.yards[i] ? { yards: tee.yards[i]! } : {}) })),
+    holes: picked.map((i) => ({ ...holesFrom(o.course, tee?.name)[i]!, ...(tee?.yards[i] ? { yards: tee.yards[i]! } : {}) })),
     records: [], step: 'notice', seed, formatPile, formatDiscard: [], personalPile, personalDiscard: [], hands: [[], []],
   };
   for (let i = 0; i < 2; i++) { drawPersonal(r, 0); drawPersonal(r, 1); }

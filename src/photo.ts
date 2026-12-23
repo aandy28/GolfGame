@@ -47,7 +47,7 @@ async function scan(uri: string): Promise<Scan | null> {
     const result = readCard(found);
     if (result && (!best || result.score > best.scan.score)) best = { scan: result, picture, words: found };
     // Full marks would be 5 a hole. This is plenty to know the card is the right way up.
-    if (best && best.scan.score >= best.scan.holes.length * 2) break;
+    if (best && best.scan.score >= best.scan.sets[0]!.length * 2) break;
   }
   if (!best) return null;
   const again = readCard(await closerLook(best.picture, best.words));

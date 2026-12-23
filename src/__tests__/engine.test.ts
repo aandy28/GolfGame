@@ -21,6 +21,13 @@ const totals = (r: Round) => scoreRound(r).totals;
 
 describe('the deck', () => {
   const all = [...FORMATS, ...PERSONALS, ...CHAOS];
+  it('plays a tee with its own indexes from those, and the rest from the main ones', () => {
+    const own = CST.holes.map((h) => ({ ...h, index: 19 - h.index }));
+    const course = { ...CST, tees: CST.tees.map((t) => (t.name === 'Blue' ? { ...t, holes: own } : t)) };
+    const at = (teeName: string) => startRound({ names: ['Sam', 'Alex'], handicaps: [9, 0], course, length: 'full', teeName, seed: 1 }).holes.map((h) => h.index);
+    expect(at('Blue')).toEqual(own.map((h) => h.index));
+    expect(at('White')).toEqual(CST.holes.map((h) => h.index));
+  });
   it('has 36 formats, 48 personal cards and 16 chaos cards, all different', () => {
     expect([FORMATS.length, PERSONALS.length, CHAOS.length]).toEqual([36, 48, 16]);
     expect(new Set(all.map((c) => c.id)).size).toBe(100);

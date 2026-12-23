@@ -1,8 +1,11 @@
 export interface Hole { number: number; par: number; index: number; }
-/** yards has null where the scorecard couldn't be read. */
-export interface Tee { name: string; colour: string; yards: (number | null)[]; }
+/** yards has null where the scorecard couldn't be read. holes is set only when this tee has its own pars or indexes. */
+export interface Tee { name: string; colour: string; yards: (number | null)[]; holes?: Hole[]; }
 export interface Course { id: string; name: string; holes: Hole[]; tees: Tee[]; }
 export type Length = 'front' | 'back' | 'full';
+
+/** The pars and indexes to play from a tee. Many cards give the red tees their own. */
+export const holesFrom = (course: Course, teeName: string | null | undefined): Hole[] => course.tees.find((t) => t.name === teeName)?.holes ?? course.holes;
 
 /** Length of the round from a tee, or null if any hole is missing. */
 export function teeYards(course: Course, tee: Tee, length: Length): number | null {

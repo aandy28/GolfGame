@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { handicapShots, holesFor, teeYards, type Course, type Length } from '../engine/course';
+import { handicapShots, holesFor, holesFrom, teeYards, type Course, type Length } from '../engine/course';
 import { currentHole, type Round } from '../engine/game';
 import type { Settings } from '../storage';
 import { Button, Choice, Paper, Row, Sign, T } from '../ui/parts';
@@ -22,11 +22,11 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
   const [sure, setSure] = useState(false);
   const [how, setHow] = useState(false);
   const hc = settings.handicaps.map((h) => parseInt(h, 10) || 0) as [number, number];
-  const picked = course ? holesFor(course, settings.length).map((i) => course.holes[i]!) : [];
+  const teeName = course?.tees.some((t) => t.name === settings.teeName) ? settings.teeName : course?.tees[0]?.name;
+  const picked = course ? holesFor(course, settings.length).map((i) => holesFrom(course, teeName)[i]!) : [];
   const shots = picked.length ? handicapShots(hc, picked).map((s) => s.reduce((a, b) => a + b, 0)) : [0, 0];
   const names = settings.names.map((n, i) => n.trim() || `Player ${i ? 'B' : 'A'}`);
   const short = !course || course.holes.length <= 9;
-  const teeName = course?.tees.some((t) => t.name === settings.teeName) ? settings.teeName : course?.tees[0]?.name;
   const set = (key: 'names' | 'handicaps', i: 0 | 1, v: string) => {
     const pair = [...settings[key]] as [string, string];
     pair[i] = v;
