@@ -34,6 +34,12 @@ h1 { font-size: 13.4vw; line-height: .9; letter-spacing: -.03em; text-transform:
 .lead { text-wrap: pretty; font-size: clamp(1.3rem, 1rem + 1.35vw, 2.1rem); line-height: 1.32; font-weight: 600; }
 .front .phone { width: min(80%, 21rem); margin: .8rem auto -9rem; border-color: #fff; }
 
+/* The film */
+.film { background: var(--ink); color: #fff; padding: var(--gap) var(--edge); display: flex; flex-direction: column-reverse; gap: 2rem; }
+.film video { display: block; width: 100%; max-width: 30rem; height: auto; margin-inline: auto; background: var(--plate); }
+.film p { margin-top: .9rem; font-size: 1.2rem; }
+.film :focus-visible { outline-color: var(--plate); }
+
 /* One hole */
 .hole { background: var(--wall); padding: var(--gap) 0; }
 .intro { padding: 0 var(--edge); display: grid; gap: .8rem; }
@@ -93,6 +99,8 @@ footer :focus-visible { outline-color: var(--plate); }
   h1 { grid-column: 1 / -1; font-size: 14.8vw; }
   .front .phone { width: 100%; margin: 0 0 -22rem; }
   .pitch { padding-bottom: 3.5rem; max-width: 40rem; gap: 1.6rem; }
+  .film { flex-direction: row; align-items: center; gap: clamp(3rem, 7vw, 7rem); }
+  .film video { flex: 0 0 min(42vw, 30rem); margin: 0; }
   .table { grid-template-columns: minmax(20rem, 5fr) 7fr; gap: clamp(2.5rem, 5vw, 5rem); }
   #card { min-height: 25rem; }
   .course { flex-direction: row; gap: clamp(3rem, 8vw, 8rem); }

@@ -35,6 +35,14 @@
 </header>
 
 <main>
+<section class="film" aria-labelledby="film">
+  <video id="reel" src="assets/film.mp4" poster="assets/film-poster.webp" width="1080" height="1350" controls muted playsinline preload="none" aria-label="A 31-second film about By Order. The words are all on screen."></video>
+  <div>
+    <h2 id="film">The Committee has made a film</h2>
+    <p>It's 31 seconds long. Turn the sound on if nobody's putting.</p>
+  </div>
+</section>
+
 <section class="hole" aria-labelledby="hole">
   <div class="intro">
     <h2 id="hole">Hole 4, Sam against Alex</h2>
@@ -108,6 +116,21 @@
 </footer>
 
 <script src="cards.js"></script>
+<script>
+// Plays silently when it's in view, unless the visitor has paused it or asked for less movement.
+(() => {
+  const reel = document.getElementById('reel');
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ours = false, done = false;
+  reel.addEventListener('pause', () => { if (!ours) done = true; ours = false; });
+  reel.addEventListener('ended', () => { done = true; });
+  new IntersectionObserver(([e]) => {
+    if (done) return;
+    if (e.isIntersecting) reel.play().catch(() => {});
+    else if (!reel.paused) { ours = true; reel.pause(); }
+  }, { threshold: .5 }).observe(reel);
+})();
+</script>
 <script>
 (() => {
   const card = document.getElementById('card'), deal = document.getElementById('deal'), spent = document.getElementById('spent');
