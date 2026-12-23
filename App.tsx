@@ -10,7 +10,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { Course } from './src/engine/course';
+import { SLOW, strikeFromRound, struckOff, type CardId, type Verdict } from './src/engine/deck';
 import { act, startRound, cardsSeen, type Action, type Player, type Round } from './src/engine/game';
+import { record, standing, strikeResult } from './src/engine/history';
 import { CardScreen } from './src/screens/CardScreen';
 import { CourseScreen } from './src/screens/CourseScreen';
 import { EnvelopeScreen } from './src/screens/EnvelopeScreen';
@@ -20,11 +22,13 @@ import { Opening } from './src/screens/Opening';
 import { emptyDraft } from './src/screens/ScoreEntry';
 import { StartScreen, playerLabel } from './src/screens/StartScreen';
 import { PAGES, TourScreen } from './src/screens/TourScreen';
+import { VerdictsScreen } from './src/screens/VerdictsScreen';
 import { load, save, type Saved } from './src/storage';
 import { Envelope, Row } from './src/ui/parts';
+import { standingText } from './src/ui/result';
 import { C } from './src/ui/theme';
 
-type Screen = { at: 'opening' | 'start' | 'courses' | 'notice' | 'card' | 'minutes' } | { at: 'tour'; page: number } | { at: 'envelope'; player: Player; open: boolean; back: 'notice' | 'card' };
+type Screen = { at: 'opening' | 'start' | 'courses' | 'verdicts' | 'notice' | 'card' | 'minutes' } | { at: 'tour'; page: number } | { at: 'envelope'; player: Player; open: boolean; back: 'notice' | 'card' };
 // The launch screen stays up until there's something to draw, then the opening takes over from it.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -77,7 +81,9 @@ export default function App() {
   const course = courses.find((c) => c.id === settings.courseId) ?? courses[0] ?? null;
   const update = (part: Partial<Saved>) => setData((d) => d && { ...d, ...part });
   const setSettings = (part: Partial<Saved['settings']>) => update({ settings: { ...settings, ...part } });
-  const go = (action: Action): Round => { const next = act(round!, action); update({ round: next }); return next; };
+  const go = (action: Action): Round => { const next = act(round!, action); update({ round: next, results: record(data.results, next) }); return next; };
+  const judge = (id: CardId, v: Verdict) => update({ verdicts: { ...data.verdicts, [id]: v }, ...(round && v === 'strike' ? { round: strikeFromRound(round, id) } : {}) });
+  const standingOf = (names: string[]) => { const s = standing(data.results, names); return s && standingText(s, names); };
 
   const begin = (again?: Round) => {
     const names = again?.names ?? settings.names.slice(0, settings.players).map((n, i) => n.trim() || playerLabel(i));
@@ -87,14 +93,14 @@ export default function App() {
     if (!where) return setScreen({ at: 'courses' });
     const teeName = again?.tee?.name ?? settings.teeName;
     const recent = round ? cardsSeen(round) : data.recent;
-    update({ recent, playedAt: { ...playedAt, [where.id]: Date.now() }, round: startRound({ names, handicaps, course: where, length: where.holes.length <= 9 ? 'full' : again?.length ?? settings.length, teeName, seed: Date.now() | 0, recent }) });
+    update({ recent, playedAt: { ...playedAt, [where.id]: Date.now() }, round: startRound({ names, handicaps, course: where, length: where.holes.length <= 9 ? 'full' : again?.length ?? settings.length, teeName, seed: Date.now() | 0, recent, id: String(Date.now()), leaveOut: [...struckOff(data.verdicts), ...(settings.quick ? SLOW : [])] }) });
     setDraft(emptyDraft());
     setScreen({ at: 'notice' });
   };
 
   const cancelHole = () => { go({ type: 'cancelHole' }); setDraft(emptyDraft()); setScreen({ at: 'notice' }); };
   // The cards already seen still go to the bottom of the pile next time.
-  const cancelRound = () => { update({ round: null, recent: round ? cardsSeen(round) : data.recent }); setDraft(emptyDraft()); setScreen({ at: 'start' }); };
+  const cancelRound = () => { update({ round: null, results: strikeResult(data.results, round), recent: round ? cardsSeen(round) : data.recent }); setDraft(emptyDraft()); setScreen({ at: 'start' }); };
   const cancelling = { onCancelHole: cancelHole, onCancelRound: cancelRound };
   const endTour = (at: 'start' | 'courses') => { update({ toured: true }); setScreen({ at }); };
 
@@ -113,9 +119,10 @@ export default function App() {
           }} />
       );
     }
+    if (screen.at === 'verdicts') return <VerdictsScreen verdicts={data.verdicts} onVerdict={judge} onClose={() => setScreen({ at: 'start' })} />;
     if (screen.at === 'start' || !round) {
       return (
-        <StartScreen settings={settings} course={course} round={round} onChange={setSettings} onCourse={() => setScreen({ at: 'courses' })}
+        <StartScreen record={standingOf} judged={Object.keys(data.verdicts).length} onVerdicts={() => setScreen({ at: 'verdicts' })} settings={settings} course={course} round={round} onChange={setSettings} onCourse={() => setScreen({ at: 'courses' })}
           onTour={() => setScreen({ at: 'tour', page: 0 })} onCancelRound={cancelRound} onStart={() => begin()} onResume={() => round && setScreen(screenFor(round))} />
       );
     }
@@ -127,19 +134,19 @@ export default function App() {
           onDiscard={(card) => { go({ type: 'discard', player, card }); setScreen({ at: back }); }} />
       );
     }
-    if (screen.at === 'minutes') return <MinutesScreen {...cancelling} round={round} onRematch={() => begin(round)} onHome={() => setScreen({ at: 'start' })} onFix={() => setScreen({ at: 'card' })} />;
+    if (screen.at === 'minutes') return <MinutesScreen standing={standingOf(round.names)} {...cancelling} round={round} onRematch={() => begin(round)} onHome={() => setScreen({ at: 'start' })} onFix={() => setScreen({ at: 'card' })} />;
     if (screen.at === 'notice') {
       return <NoticeScreen {...cancelling} round={round} onChoose={(format) => go({ type: 'choose', format })} onCard={() => { if (round.step === 'notice') go({ type: 'teeOff' }); setScreen({ at: 'card' }); }} />;
     }
     return (
-      <CardScreen {...cancelling} round={round} draft={draft} onDraft={setDraft} onNotice={() => setScreen({ at: 'notice' })} onEnvelope={(player) => setScreen({ at: 'envelope', player, open: false, back: 'card' })}
+      <CardScreen verdicts={data.verdicts} onVerdict={judge} {...cancelling} round={round} draft={draft} onDraft={setDraft} onNotice={() => setScreen({ at: 'notice' })} onEnvelope={(player) => setScreen({ at: 'envelope', player, open: false, back: 'card' })}
         onSign={(entry) => { go({ type: 'sign', entry }); setDraft(emptyDraft()); }} onCorrect={(hole, entry) => go({ type: 'correct', hole, entry })}
         onNext={() => { const next = round.step === 'finished' ? round : go({ type: 'next' }); setScreen(screenFor(next)); }} />
     );
   };
 
   const tray = round && round.step !== 'finished' && (screen.at === 'notice' || screen.at === 'card') ? screen.at : null;
-  const atStart = screen.at === 'start' || (!round && screen.at !== 'opening' && screen.at !== 'tour' && screen.at !== 'courses');
+  const atStart = screen.at === 'start' || (!round && screen.at !== 'opening' && screen.at !== 'tour' && screen.at !== 'courses' && screen.at !== 'verdicts');
   const page = screen.at === 'tour' ? PAGES[screen.page]! : null;
   return (
     <SafeAreaProvider>

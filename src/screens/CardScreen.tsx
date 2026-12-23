@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { formatCard } from '../engine/cards';
 import { handicapShots } from '../engine/course';
+import type { CardId, Verdict, Verdicts } from '../engine/deck';
 import { currentHole, currentIndex, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, type Entry, type Player, type Round } from '../engine/game';
 import { Button, Paper, Row, T } from '../ui/parts';
 import { C } from '../ui/theme';
@@ -9,6 +10,7 @@ import { cell, drawLabel, pointsLabel, signed, stampLabel } from '../ui/words';
 import { CancelPanel } from './CancelPanel';
 import { HandedIn } from './NoticeScreen';
 import { ScoreEntry, draftFrom, type Draft } from './ScoreEntry';
+import { VerdictRow } from './Verdict';
 
 function Stamp({ label }: { label: string }) {
   const scale = useRef(new Animated.Value(1.7)).current;
@@ -26,9 +28,10 @@ function Stamp({ label }: { label: string }) {
   );
 }
 
-export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, onNotice, onEnvelope, onCancelHole, onCancelRound }: {
+export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, onNotice, onEnvelope, onCancelHole, onCancelRound, verdicts, onVerdict }: {
   round: Round; draft: Draft; onDraft: (d: Draft) => void; onSign: (e: Entry) => void; onCorrect: (hole: number, e: Entry) => void;
   onNext: () => void; onNotice: () => void; onEnvelope: (p: Player) => void; onCancelHole: () => void; onCancelRound: () => void;
+  verdicts: Verdicts; onVerdict: (id: CardId, v: Verdict) => void;
 }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const at = currentIndex(round), rec = currentRecord(round), last = isLastHole(round), names = round.names;
@@ -102,6 +105,7 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
                   {tooMany !== null
                     ? <Button label={`${names[tooMany]} must give a slip back`} onPress={() => onEnvelope(tooMany)} />
                     : <Button label={last ? 'Read the minutes' : `Next notice: hole ${round.holes[at + 1]!.number}`} onPress={onNext} />}
+                  <VerdictRow rec={rec} verdicts={verdicts} onVerdict={onVerdict} />
                 </View>
               ) : null}
             </View>

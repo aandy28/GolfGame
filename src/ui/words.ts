@@ -1,10 +1,16 @@
-import type { FormatCard } from '../engine/cards';
+import { CHAOS, FORMATS, PERSONALS, type FormatCard } from '../engine/cards';
+import type { CardId } from '../engine/deck';
 import type { Entry, HoleScore, Player } from '../engine/game';
 
 export type Names = readonly string[];
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0');
 export const list = (words: readonly (string | number)[]) => (words.length < 2 ? String(words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
+
+const ALL = new Map<string, { name: string; text: string }>([...FORMATS, ...PERSONALS].map((c) => [c.id, { name: c.name, text: c.rule }] as const));
+CHAOS.forEach((c) => { const t = c.lines.join(' ').replace(/ STOP/g, '.').toLowerCase(); ALL.set(c.id, { name: c.name, text: t.replace(/(^|\. )(\w)/g, (_, a: string, b: string) => a + b.toUpperCase()).replace('gps', 'GPS') }); });
+export const cardName = (id: CardId) => ALL.get(id)!.name;
+export const cardText = (id: CardId) => ALL.get(id)!.text;
 
 /** What goes in a player's box on the scorecard. */
 export function cell(entry: Entry | null, p: Player): string {

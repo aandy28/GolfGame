@@ -46,6 +46,8 @@ export type Step = 'notice' | 'playing' | 'signed' | 'finished';
 
 export interface Round {
   version: 1;
+  /** Rounds saved before results were kept don't have one. */
+  id?: string;
   names: string[];
   handicaps: number[];
   courseName: string;
@@ -72,6 +74,9 @@ export interface NewRound {
   names: string[]; handicaps: number[]; course: Course; length: Length; teeName: string | null; seed: number;
   /** Cards seen last time. They go to the bottom of the piles so the next round feels different. */
   recent?: readonly string[];
+  /** Cards to leave out altogether: struck off, or too slow for quick play. */
+  leaveOut?: readonly string[];
+  id?: string;
 }
 
 /** Telegrams shuffled into the notices: about two over nine holes and four over eighteen. */
@@ -89,14 +94,15 @@ export function startRound(o: NewRound): Round {
   let seed = o.seed;
   let chaos: ChaosId[], formatPile: (FormatId | ChaosId)[], personalPile: PersonalId[];
   const freshFirst = <T extends string>(ids: T[]) => [...ids.filter((id) => !o.recent?.includes(id)), ...ids.filter((id) => o.recent?.includes(id))];
-  [chaos, seed] = shuffle(CHAOS.map((c) => c.id), seed);
+  const wanted = <T extends { id: string }>(cards: readonly T[]): T['id'][] => cards.filter((c) => !o.leaveOut?.includes(c.id)).map((c) => c.id);
+  [chaos, seed] = shuffle(wanted(CHAOS) as ChaosId[], seed);
   const used = freshFirst(chaos).slice(0, picked.length >= 18 ? CHAOS_IN_PLAY.long : CHAOS_IN_PLAY.short);
-  [formatPile, seed] = shuffle([...FORMATS.map((f) => f.id), ...used], seed);
-  [personalPile, seed] = shuffle(PERSONALS.map((c) => c.id), seed);
+  [formatPile, seed] = shuffle<FormatId | ChaosId>([...wanted(FORMATS) as FormatId[], ...used], seed);
+  [personalPile, seed] = shuffle(wanted(PERSONALS) as PersonalId[], seed);
   formatPile = freshFirst(formatPile);
   personalPile = freshFirst(personalPile);
   const r: Round = {
-    version: 1, names: o.names, handicaps: o.handicaps, courseName: o.course.name, courseId: o.course.id, length: o.length,
+    version: 1, ...(o.id ? { id: o.id } : {}), names: o.names, handicaps: o.handicaps, courseName: o.course.name, courseId: o.course.id, length: o.length,
     tee: tee && { name: tee.name, colour: tee.colour },
     holes: picked.map((i) => ({ ...holesFrom(o.course, tee?.name)[i]!, ...(tee?.yards[i] ? { yards: tee.yards[i]! } : {}) })),
     records: [], step: 'notice', seed, formatPile, formatDiscard: [], personalPile, personalDiscard: [], hands: o.names.map(() => []),

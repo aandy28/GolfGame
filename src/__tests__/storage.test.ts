@@ -22,3 +22,7 @@ it('keeps the names from before there could be more than two players', () => {
   const { settings } = parseSaved('{"version":1,"settings":{"names":["Sam","Alex"],"handicaps":["24","12"]}}');
   expect(settings).toMatchObject({ players: 2, names: ['Sam', 'Alex', '', ''], handicaps: ['24', '12', '', ''] });
 });
+it('keeps verdicts and results', () => {
+  const kept = { ...EMPTY, verdicts: { heist: 'strike' as const }, results: [{ id: '1', names: ['Sam', 'Alex'], points: [3, 1], course: 'X' }] };
+  expect(parseSaved(JSON.stringify(kept))).toEqual(kept);
+});

@@ -44,9 +44,11 @@ function Header({ top }: { top: number }) {
   );
 }
 
-export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume, onTour, onCancelRound }: {
+export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume, onTour, onCancelRound, record, judged, onVerdicts }: {
   settings: Settings; course: Course | null; round: Round | null;
   onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void; onTour: () => void; onCancelRound: () => void;
+  /** How these players stand against each other, if they've finished a round together. */ record: (names: string[]) => string | null;
+  /** How many cards have had a verdict. */ judged: number; onVerdicts: () => void;
 }) {
   const { top } = useSafeAreaInsets();
   const [sure, setSure] = useState(false);
@@ -57,6 +59,7 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
   const shots = picked.length ? handicapShots(hc, picked).map((s) => s.reduce((a, b) => a + b, 0)) : [];
   const names = settings.names.slice(0, settings.players).map((n, i) => n.trim() || playerLabel(i));
   const getting = names.flatMap((n, i) => (shots[i] ? [`${n} gets ${plural(shots[i]!, 'shot')}`] : []));
+  const standingNow = record(names);
   const short = !course || course.holes.length <= 9;
   const set = (key: 'names' | 'handicaps', i: number, v: string) => onChange({ [key]: settings[key].map((x, j) => (j === i ? v : x)) });
 
@@ -115,6 +118,12 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
             {LENGTHS.map(([id, label]) => <Choice key={id} label={label} on={settings.length === id} onPress={() => onChange({ length: id })} />)}
           </Row>
         )}
+        <Row style={{ marginTop: 8 }}>
+          <Choice label="Full pack" on={!settings.quick} onPress={() => onChange({ quick: false })} />
+          <Choice label="Quick play" on={settings.quick} onPress={() => onChange({ quick: true })} />
+        </Row>
+        {settings.quick ? <T size={15} style={{ marginTop: 6 }}>Leaves out the slow cards, such as the ones with two tee shots each.</T> : null}
+        {standingNow ? <T font="bold" size={18} style={{ marginTop: 14 }}>{standingNow}</T> : null}
         <T style={{ marginVertical: 14 }}>
           {getting.length ? `${list(getting)}, marked on the card with a dot.` : `No shots given. May the ${settings.players > 2 ? 'best' : 'better'} player win.`}
         </T>
@@ -122,6 +131,7 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
           onPress={() => (round && round.step !== 'finished' && !sure ? setSure(true) : onStart())} />
         </>)}
       </Paper>
+      {judged ? <Button tone="plain" label="Your verdicts on the cards" onPress={onVerdicts} /> : null}
       <Button tone="plain" label={how ? 'Hide the rules' : 'How it works'} onPress={() => setHow(!how)} />
       {how ? <Paper style={{ padding: 18, gap: 12 }}>{HOW.map((h) => <T key={h}>{h}</T>)}<Button label="Ask the Chairman to explain" onPress={onTour} /></Paper> : null}
       </View>
