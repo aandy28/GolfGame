@@ -205,7 +205,7 @@ function CheckCard({ draft, setDraft, onSave, onBack }: { draft: Draft; setDraft
 
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 16, flexGrow: 1 },
-  name: { fontFamily: F.pen, fontSize: 34, color: C.pen, height: 50, padding: 0, borderBottomWidth: 1, borderColor: C.rule },
+  name: { fontFamily: F.pen, fontSize: 33, color: C.pen, height: 50, padding: 0, borderBottomWidth: 1, borderColor: C.rule },
   todo: { backgroundColor: C.live, borderBottomWidth: 2, borderColor: C.plate, paddingHorizontal: 10 },
   line: { alignItems: 'center', minHeight: 44, borderBottomWidth: 1, borderColor: C.line },
   total: { backgroundColor: C.wall },
@@ -216,5 +216,5 @@ const styles = StyleSheet.create({
   editor: { backgroundColor: C.wall, padding: 12, gap: 10 },
   head: { paddingBottom: 6, borderBottomWidth: 2, borderColor: C.ink },
   row: { alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderColor: C.line },
-  index: { width: 64, height: 46, borderWidth: 2, borderColor: C.line, borderRadius: 6, textAlign: 'center', fontFamily: F.sign, fontSize: 20, color: C.red, padding: 0 },
+  index: { width: 64, height: 46, borderWidth: 2, borderColor: C.line, borderRadius: 6, textAlign: 'center', fontFamily: F.sign, fontSize: 18, color: C.red, padding: 0 },
 });

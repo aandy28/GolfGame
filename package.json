@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@expo-google-fonts/cabin": "^0.4.2",
-    "@expo-google-fonts/hammersmith-one": "^0.4.1",
-    "@expo-google-fonts/nanum-pen-script": "^0.4.0",
+    "@expo-google-fonts/besley": "^0.4.1",
+    "@expo-google-fonts/just-me-again-down-here": "^0.4.1",
+    "@expo-google-fonts/libre-franklin": "^0.4.2",
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.5",
@@ -35,7 +35,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "site:cards": "node --experimental-strip-types --no-warnings scripts/site-cards.mjs"
   },
   "private": true,
   "jest": {

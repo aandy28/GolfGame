@@ -30,7 +30,7 @@ Reading a scorecard photo uses native code, so Expo Go won't run the app.
 | `src/engine` | Cards, courses, handicaps, scoring and scorecard reading. No screens. |
 | `src/screens` | One file per screen |
 | `src/ui` | Shared buttons, signs, envelopes, colours and wording |
-| `site` | The landing page, published to GitHub Pages |
+| `site` | The landing page, published to GitHub Pages. Run `npm run site:cards` after changing a card |
 | `src/__tests__` | Tests, including hundreds of simulated rounds |
 
 ## Privacy

@@ -1,8 +1,8 @@
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { chaosCard, formatCard, personalCard, type FormatId } from '../engine/cards';
 import { handicapShots } from '../engine/course';
 import { chooser, currentHole, currentIndex, currentRecord, onTheSpot, scoreRound, stake, type Round } from '../engine/game';
-import { Button, Paper, Row, Sign, T } from '../ui/parts';
+import { Button, Paper, Row, Sign, T, SIGN_SCALE } from '../ui/parts';
 import { C, shadow } from '../ui/theme';
 
 /** Slips handed in on this hole, so both players can see them. */
@@ -23,7 +23,11 @@ export function HandedIn({ round }: { round: Round }) {
   );
 }
 
+/** As large as the longest word allows inside the sign. Its widest capitals are about 0.92 of the type size. */
+const titleSize = (name: string, screen: number) => Math.min(48, (screen - 100) / (Math.max(...name.split(' ').map((w) => w.length)) * 0.92)) / SIGN_SCALE;
+
 export function NoticeScreen({ round, onChoose, onCard }: { round: Round; onChoose: (f: FormatId) => void; onCard: () => void }) {
+  const { width } = useWindowDimensions();
   const rec = currentRecord(round), hole = currentHole(round), f = formatCard(rec.format), i = currentIndex(round);
   const shots = handicapShots(round.handicaps, round.holes), { totals } = scoreRound(round), pot = stake(round), pick = chooser(round);
   const who = shots[0][i] ? 0 : shots[1][i] ? 1 : null, n = who === null ? 0 : shots[who][i]!;
@@ -61,10 +65,10 @@ export function NoticeScreen({ round, onChoose, onCard }: { round: Round; onChoo
             <Sign style={{ flexGrow: 1, minHeight: 330 }}>
               <T font="semi" color={C.white}>Notice to players</T>
               <View style={{ flexGrow: 1, justifyContent: 'center', gap: 14, paddingVertical: 16 }}>
-                <T font="sign" size={f.name.length > 11 ? 48 : 56} color={C.white} style={{ textAlign: 'center' }}>{f.name.toUpperCase()}</T>
-                <T font="semi" size={22} color={C.white} style={{ textAlign: 'center' }}>{f.rule}</T>
+                <T font="sign" size={titleSize(f.name, width)} maxFontSizeMultiplier={1} color={C.white} style={{ textAlign: 'center' }}>{f.name.toUpperCase()}</T>
+                <T font="semi" size={20} color={C.white} style={{ textAlign: 'center' }}>{f.rule}</T>
                 {f.id === 'heavy-crown' ? <T font="bold" size={20} color={C.plate} style={{ textAlign: 'center' }}>{round.names[onTheSpot(round, i)]}, that is you.</T> : null}
-                <T size={19} color={C.white} style={{ textAlign: 'center' }}>{f.joke}</T>
+                <T size={17} color={C.white} style={{ textAlign: 'center' }}>{f.joke}</T>
               </View>
               <T font="semi" color={C.white}>By order of the Committee</T>
             </Sign>

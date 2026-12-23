@@ -15,7 +15,7 @@
       "versionCode": 1,
       "allowBackup": true,
       "adaptiveIcon": {
-        "backgroundColor": "#0E4A36",
+        "backgroundColor": "#f3b229",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -32,9 +32,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0E4A36",
+          "backgroundColor": "#f3b229",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 220
+          "imageWidth": 260
         }
       ],
       [

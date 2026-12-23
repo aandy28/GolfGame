@@ -6,7 +6,7 @@ export const C = {
 } as const;
 
 export const F = {
-  sign: 'HammersmithOne_400Regular', body: 'Cabin_400Regular', semi: 'Cabin_600SemiBold', bold: 'Cabin_700Bold', pen: 'NanumPenScript_400Regular',
+  sign: 'Besley_800ExtraBold', body: 'LibreFranklin_400Regular', semi: 'LibreFranklin_600SemiBold', bold: 'LibreFranklin_700Bold', pen: 'JustMeAgainDownHere_400Regular',
 } as const;
 
 export const shadow = { boxShadow: '0px 6px 16px rgba(18,60,47,0.18)' } as const;

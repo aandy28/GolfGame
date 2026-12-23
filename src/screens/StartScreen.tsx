@@ -97,5 +97,5 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 18, flexGrow: 1 },
   field: { borderBottomWidth: 1, borderColor: C.rule, paddingTop: 10 },
-  pen: { fontFamily: F.pen, fontSize: 36, color: C.pen, height: 50, padding: 0, includeFontPadding: false },
+  pen: { fontFamily: F.pen, fontSize: 33, color: C.pen, height: 50, padding: 0, includeFontPadding: false },
 });

@@ -5,13 +5,25 @@ import { C, F, shadow } from './theme';
 
 type TProps = TextProps & { size?: number; font?: keyof typeof F; color?: string; style?: StyleProp<TextStyle> };
 
+/** Besley is a wide face, so headings are set a little smaller than the size asked for. */
+export const SIGN_SCALE = 0.88;
+
+/** Android trims a line to its height, so letters with tails need more room than capitals and figures do. */
+function lineOf(font: keyof typeof F, children: ReactNode): number {
+  if (font === 'pen') return 1.32;
+  if (font !== 'sign') return 1.4;
+  const text = Array.isArray(children) ? children.join('') : String(children ?? '');
+  return text === text.toUpperCase() ? 1.08 : 1.3;
+}
+
 /** All text goes through here so fonts, line heights and large-text limits stay consistent. */
 export function T({ size = 17, font = 'body', color = C.ink, style, ...rest }: TProps) {
+  const px = font === 'sign' ? size * SIGN_SCALE : size;
   return (
     <Text
       maxFontSizeMultiplier={1.25}
       {...rest}
-      style={[{ fontFamily: F[font], fontSize: size, lineHeight: Math.round(size * (font === 'sign' ? 1.08 : font === 'pen' ? 1 : 1.35)), color }, style]}
+      style={[{ fontFamily: F[font], fontSize: px, lineHeight: Math.round(px * lineOf(font, rest.children)), color }, style]}
     />
   );
 }

@@ -1,6 +1,8 @@
-import { Cabin_400Regular, Cabin_600SemiBold, Cabin_700Bold } from '@expo-google-fonts/cabin';
-import { HammersmithOne_400Regular } from '@expo-google-fonts/hammersmith-one';
-import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script';
+import { Besley_800ExtraBold } from '@expo-google-fonts/besley/800ExtraBold';
+import { JustMeAgainDownHere_400Regular } from '@expo-google-fonts/just-me-again-down-here/400Regular';
+import { LibreFranklin_400Regular } from '@expo-google-fonts/libre-franklin/400Regular';
+import { LibreFranklin_600SemiBold } from '@expo-google-fonts/libre-franklin/600SemiBold';
+import { LibreFranklin_700Bold } from '@expo-google-fonts/libre-franklin/700Bold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -26,7 +28,7 @@ const SEAL_AFTER = 20_000;
 const screenFor = (r: Round): Screen => ({ at: r.step === 'finished' ? 'minutes' : r.step === 'notice' ? 'notice' : 'card' });
 
 export default function App() {
-  const [fonts, fontError] = useFonts({ Cabin_400Regular, Cabin_600SemiBold, Cabin_700Bold, HammersmithOne_400Regular, NanumPenScript_400Regular });
+  const [fonts, fontError] = useFonts({ Besley_800ExtraBold, JustMeAgainDownHere_400Regular, LibreFranklin_400Regular, LibreFranklin_600SemiBold, LibreFranklin_700Bold });
   const [data, setData] = useState<Saved | null>(null);
   const [screen, setScreen] = useState<Screen>({ at: 'start' });
   const [draft, setDraft] = useState(emptyDraft);
