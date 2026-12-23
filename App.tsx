@@ -92,6 +92,10 @@ export default function App() {
     setScreen({ at: 'notice' });
   };
 
+  const cancelHole = () => { go({ type: 'cancelHole' }); setDraft(emptyDraft()); setScreen({ at: 'notice' }); };
+  // The cards already seen still go to the bottom of the pile next time.
+  const cancelRound = () => { update({ round: null, recent: round ? cardsSeen(round) : data.recent }); setDraft(emptyDraft()); setScreen({ at: 'start' }); };
+  const cancelling = { onCancelHole: cancelHole, onCancelRound: cancelRound };
   const endTour = (at: 'start' | 'courses') => { update({ toured: true }); setScreen({ at }); };
 
   const body = () => {
@@ -112,7 +116,7 @@ export default function App() {
     if (screen.at === 'start' || !round) {
       return (
         <StartScreen settings={settings} course={course} round={round} onChange={setSettings} onCourse={() => setScreen({ at: 'courses' })}
-          onTour={() => setScreen({ at: 'tour', page: 0 })} onStart={() => begin()} onResume={() => round && setScreen(screenFor(round))} />
+          onTour={() => setScreen({ at: 'tour', page: 0 })} onCancelRound={cancelRound} onStart={() => begin()} onResume={() => round && setScreen(screenFor(round))} />
       );
     }
     if (screen.at === 'envelope') {
@@ -123,12 +127,12 @@ export default function App() {
           onDiscard={(card) => { go({ type: 'discard', player, card }); setScreen({ at: back }); }} />
       );
     }
-    if (screen.at === 'minutes') return <MinutesScreen round={round} onRematch={() => begin(round)} onHome={() => setScreen({ at: 'start' })} onFix={() => setScreen({ at: 'card' })} />;
+    if (screen.at === 'minutes') return <MinutesScreen {...cancelling} round={round} onRematch={() => begin(round)} onHome={() => setScreen({ at: 'start' })} onFix={() => setScreen({ at: 'card' })} />;
     if (screen.at === 'notice') {
-      return <NoticeScreen round={round} onChoose={(format) => go({ type: 'choose', format })} onCard={() => { if (round.step === 'notice') go({ type: 'teeOff' }); setScreen({ at: 'card' }); }} />;
+      return <NoticeScreen {...cancelling} round={round} onChoose={(format) => go({ type: 'choose', format })} onCard={() => { if (round.step === 'notice') go({ type: 'teeOff' }); setScreen({ at: 'card' }); }} />;
     }
     return (
-      <CardScreen round={round} draft={draft} onDraft={setDraft} onNotice={() => setScreen({ at: 'notice' })} onEnvelope={(player) => setScreen({ at: 'envelope', player, open: false, back: 'card' })}
+      <CardScreen {...cancelling} round={round} draft={draft} onDraft={setDraft} onNotice={() => setScreen({ at: 'notice' })} onEnvelope={(player) => setScreen({ at: 'envelope', player, open: false, back: 'card' })}
         onSign={(entry) => { go({ type: 'sign', entry }); setDraft(emptyDraft()); }} onCorrect={(hole, entry) => go({ type: 'correct', hole, entry })}
         onNext={() => { const next = round.step === 'finished' ? round : go({ type: 'next' }); setScreen(screenFor(next)); }} />
     );

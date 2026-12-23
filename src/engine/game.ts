@@ -61,7 +61,12 @@ export interface Round {
   personalPile: PersonalId[];
   personalDiscard: PersonalId[];
   hands: PersonalId[][];
+  /** How things stood as each hole began, so it can be cancelled. Rounds saved before this existed have gaps. */
+  starts?: (HoleStart | null)[];
 }
+
+/** Everything a hole can change. */
+type HoleStart = Pick<Round, 'seed' | 'formatPile' | 'formatDiscard' | 'personalPile' | 'personalDiscard' | 'hands'> & { record: HoleRecord };
 
 export interface NewRound {
   names: string[]; handicaps: number[]; course: Course; length: Length; teeName: string | null; seed: number;
@@ -98,7 +103,23 @@ export function startRound(o: NewRound): Round {
   };
   for (let i = 0; i < 2; i++) players(r).forEach((p) => drawPersonal(r, p));
   turnOver(r);
+  markStart(r);
   return r;
+}
+
+function markStart(r: Round) {
+  const { seed, formatPile, formatDiscard, personalPile, personalDiscard, hands } = r;
+  const starts = r.starts ?? [];
+  while (starts.length < currentIndex(r)) starts.push(null);
+  starts[currentIndex(r)] = JSON.parse(JSON.stringify({ seed, formatPile, formatDiscard, personalPile, personalDiscard, hands, record: currentRecord(r) })) as HoleStart;
+  r.starts = starts;
+}
+
+/** The hole that cancelling would go back to the start of: this one, or the one before if nothing has happened on this one yet. */
+export function holeToCancel(r: Round): number | null {
+  const at = currentIndex(r), rec = currentRecord(r), start = r.starts?.[at];
+  if (start && (r.step !== 'notice' || rec.plays.length > 0 || (!!start.record.choices && !rec.choices))) return at;
+  return r.step === 'notice' && !rec.plays.length && at > 0 && r.starts?.[at - 1] ? at - 1 : null;
 }
 
 /** Every card that came out in a round. */
@@ -357,7 +378,8 @@ export type Action =
   | { type: 'sign'; entry: Entry }
   | { type: 'correct'; hole: number; entry: Entry }
   | { type: 'discard'; player: Player; card: PersonalId }
-  | { type: 'next' };
+  | { type: 'next' }
+  | { type: 'cancelHole' };
 
 /** Applies an action. Anything not allowed leaves the round unchanged. */
 export function act(round: Round, a: Action): Round {
@@ -456,8 +478,15 @@ export function act(round: Round, a: Action): Round {
       return r;
     case 'next':
       if (r.step !== 'signed' || mustDiscard(r) !== null) return round;
-      if (isLastHole(r)) r.step = 'finished'; else turnOver(r);
+      if (isLastHole(r)) r.step = 'finished'; else { turnOver(r); markStart(r); }
       return r;
+    case 'cancelHole': {
+      const hole = holeToCancel(r);
+      if (hole === null) return round;
+      // Earlier holes keep any corrections made since.
+      const { record, ...before } = r.starts![hole]!;
+      return copy({ ...r, ...before, records: [...r.records.slice(0, hole), record], starts: r.starts!.slice(0, hole + 1), step: 'notice' });
+    }
   }
 }
 

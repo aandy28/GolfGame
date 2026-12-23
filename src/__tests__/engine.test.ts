@@ -2,7 +2,7 @@ import { CHAOS, FORMATS, PERSONALS, clash, formatCard, linesFor, ruleFor, suitsP
 import { courseProblems, handicapShots, holesFor } from '../engine/course';
 import {
   HAND_LIMIT, act, blockedReason, cardsSeen, chooser, currentHole, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, stake, startRound,
-  needsTarget, untouchable, type Entry, type Play, type Player, type Round,
+  holeToCancel, needsTarget, untouchable, type Entry, type Play, type Player, type Round,
 } from '../engine/game';
 import { drawLabel, pointsLabel, stampLabel } from '../ui/words';
 import { SAMPLE_COURSE as CST } from './fixtures/course';
@@ -174,7 +174,7 @@ describe('whole rounds', () => {
       let r = start({ names, seed, length, handicaps: names.map((_, p) => (seed * (p * 6 + 1)) % 40) });
       let n = seed;
       while (r.step !== 'finished') {
-        const rec = currentRecord(r);
+        const rec = currentRecord(r), began = r;
         if (rec.chaos) { chaos++; expect(clash(rec.chaos, rec.format)).toBe(false); }
         if (rec.choices) { expect(chooser(r)).not.toBeNull(); expect(new Set(rec.choices).size).toBe(3); r = act(r, { type: 'choose', format: rec.choices[n % 3]! }); }
         expect(suitsPar(formatCard(currentRecord(r).format), currentHole(r).par)).toBe(true);
@@ -193,6 +193,11 @@ describe('whole rounds', () => {
         }
         r = act(r, { type: 'sign', entry: entryFor(r, n++) });
         expect(r.step).toBe('signed');
+        if (seed % 10 === 0) {
+          const undone = act(r, { type: 'cancelHole' });
+          expect(undone).toEqual(began);
+          expect(cardsIn(undone)).toEqual(all);
+        }
         if (size > 2) expect(mustDiscard(r)).toBeNull();
         for (let p = mustDiscard(r); p !== null; p = mustDiscard(r)) {
           expect(act(r, { type: 'next' })).toBe(r);
@@ -394,5 +399,45 @@ describe('three and four players', () => {
     expect(say({ format: 'bidding-war', entry: { kind: 'bid', bidder: 2, made: false } })).toEqual(['Jo missed', 'All but Jo +1']);
     expect(say({ format: 'call-it', entry: { kind: 'exact', exact: [true, false, true, false] } })).toEqual(['2 right', 'Sam, Jo +2']);
     expect(say(fight(4, 4, 5, 5))).toEqual(['Tied', 'Tied']);
+  });
+});
+
+describe('cancelling a hole', () => {
+  const signHole = (r: Round) => { const picked = currentRecord(r).choices ? act(r, { type: 'choose', format: currentRecord(r).choices![0]! }) : r; return act(act(picked, { type: 'teeOff' }), { type: 'sign', entry: entryFor(picked, 1) }); };
+  const settle = (r: Round) => { let x = r; for (let p = mustDiscard(x); p !== null; p = mustDiscard(x)) x = act(x, { type: 'discard', player: p, card: x.hands[p]![0]! }); return act(x, { type: 'next' }); };
+  it('offers nothing before anything has happened', () => {
+    const r = start({});
+    expect(holeToCancel(r)).toBeNull();
+    expect(act(r, { type: 'cancelHole' })).toBe(r);
+  });
+  it('goes back to the previous hole from a fresh notice, and keeps going back', () => {
+    const one = start({}), two = settle(signHole(one)), three = settle(signHole(two));
+    expect(holeToCancel(three)).toBe(1);
+    const back = act(three, { type: 'cancelHole' });
+    expect(back).toEqual(two);
+    expect(act(back, { type: 'cancelHole' })).toEqual(one);
+  });
+  it('keeps corrections made to earlier holes', () => {
+    const two = settle(signHole(start({ seed: 5 }))), entry = entryFor({ ...two, records: two.records.slice(0, 1) }, 2);
+    const fixed = act(act(two, { type: 'teeOff' }), { type: 'correct', hole: 0, entry });
+    const back = act(fixed, { type: 'cancelHole' });
+    expect(back.records[0]!.entry).toEqual(entry);
+    expect(back.step).toBe('notice');
+  });
+  it('reopens the last hole of a finished round', () => {
+    let r = start({});
+    while (r.step !== 'finished') r = settle(signHole(r));
+    expect(holeToCancel(r)).toBe(8);
+    const back = act(r, { type: 'cancelHole' });
+    expect(back).toMatchObject({ step: 'notice' });
+    expect(scoreRound(back).holes).toHaveLength(8);
+  });
+  it('copes with a round saved before holes could be cancelled', () => {
+    const { starts, ...old } = settle(signHole(start({})));
+    expect(starts).toHaveLength(2);
+    expect(holeToCancel(old)).toBeNull();
+    const later = settle(signHole(old));
+    expect(holeToCancel(later)).toBeNull();
+    expect(holeToCancel(signHole(later))).toBe(2);
   });
 });

@@ -6,6 +6,7 @@ import { currentHole, currentIndex, currentRecord, isLastHole, mustDiscard, onTh
 import { Button, Paper, Row, T } from '../ui/parts';
 import { C } from '../ui/theme';
 import { cell, drawLabel, pointsLabel, signed, stampLabel } from '../ui/words';
+import { CancelPanel } from './CancelPanel';
 import { HandedIn } from './NoticeScreen';
 import { ScoreEntry, draftFrom, type Draft } from './ScoreEntry';
 
@@ -25,10 +26,11 @@ function Stamp({ label }: { label: string }) {
   );
 }
 
-export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, onNotice, onEnvelope }: {
+export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, onNotice, onEnvelope, onCancelHole, onCancelRound }: {
   round: Round; draft: Draft; onDraft: (d: Draft) => void; onSign: (e: Entry) => void; onCorrect: (hole: number, e: Entry) => void;
-  onNext: () => void; onNotice: () => void; onEnvelope: (p: Player) => void;
+  onNext: () => void; onNotice: () => void; onEnvelope: (p: Player) => void; onCancelHole: () => void; onCancelRound: () => void;
 }) {
+  const scroll = useRef<ScrollView>(null);
   const at = currentIndex(round), rec = currentRecord(round), last = isLastHole(round), names = round.names;
   const shots = handicapShots(round.handicaps, round.holes), scores = scoreRound(round);
   const [fixing, setFixing] = useState<{ hole: number; draft: Draft } | null>(null);
@@ -40,7 +42,7 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
   const group = names.length > 2, yards = !group && round.holes.some((h) => h.yards);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 10, gap: 10 }} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scroll} contentContainerStyle={{ padding: 10, gap: 10 }} keyboardShouldPersistTaps="handled">
       <Paper>
         <Row style={{ padding: 12, paddingBottom: 8, justifyContent: 'space-between', alignItems: 'baseline' }}>
           <T accessibilityRole="header" font="sign" size={21} style={{ flex: 1 }}>{round.courseName}</T>
@@ -114,6 +116,7 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
       </Paper>
       <HandedIn round={round} />
       <Button tone="plain" label={`Read the notice for hole ${currentHole(round).number}: ${formatCard(rec.format).name}`} onPress={onNotice} />
+      <CancelPanel onOpen={() => scroll.current?.scrollToEnd()} key={`${at}${round.step}`} round={round} onHole={onCancelHole} onRound={onCancelRound} />
     </ScrollView>
   );
 }

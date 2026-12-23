@@ -28,8 +28,8 @@ export function T({ size = 17, font = 'body', color = C.ink, style, ...rest }: T
   );
 }
 
-export function Button({ label, onPress, disabled, tone = 'solid', style }: {
-  label: string; onPress: () => void; disabled?: boolean; tone?: 'solid' | 'plain'; style?: StyleProp<ViewStyle>;
+export function Button({ label, onPress, disabled, tone = 'solid', ink, style }: {
+  label: string; onPress: () => void; disabled?: boolean; tone?: 'solid' | 'plain'; ink?: string; style?: StyleProp<ViewStyle>;
 }) {
   const solid = tone === 'solid';
   return (
@@ -39,7 +39,7 @@ export function Button({ label, onPress, disabled, tone = 'solid', style }: {
         styles.button, solid ? { backgroundColor: disabled ? C.off : C.sign } : { minHeight: 46 }, pressed && { opacity: 0.8 }, style,
       ]}
     >
-      <T size={solid ? 19 : 17} font="bold" color={solid ? (disabled ? C.offInk : C.white) : C.ink} style={[{ textAlign: 'center' }, !solid && { textDecorationLine: 'underline' }]}>{label}</T>
+      <T size={solid ? 19 : 17} font="bold" color={ink ?? (solid ? (disabled ? C.offInk : C.white) : C.ink)} style={[{ textAlign: 'center' }, !solid && { textDecorationLine: 'underline' }]}>{label}</T>
     </Pressable>
   );
 }

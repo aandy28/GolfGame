@@ -5,6 +5,7 @@ import { currentHole, type Round } from '../engine/game';
 import type { Settings } from '../storage';
 import { Button, Choice, Paper, Row, Sign, T } from '../ui/parts';
 import { C, F } from '../ui/theme';
+import { ScrapRound } from './CancelPanel';
 import { list, plural } from '../ui/words';
 
 const LENGTHS: [Length, string][] = [['front', 'Front nine'], ['back', 'Back nine'], ['full', 'All 18']];
@@ -18,9 +19,9 @@ const HOW = [
 
 export const playerLabel = (i: number) => `Player ${'ABCD'[i]}`;
 
-export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume, onTour }: {
+export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume, onTour, onCancelRound }: {
   settings: Settings; course: Course | null; round: Round | null;
-  onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void; onTour: () => void;
+  onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void; onTour: () => void; onCancelRound: () => void;
 }) {
   const [sure, setSure] = useState(false);
   const [how, setHow] = useState(false);
@@ -40,6 +41,7 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
         <Paper style={{ padding: 18, gap: 12 }}>
           <T size={18}>{list(round.names)} have reached hole {currentHole(round).number}.</T>
           <Button label="Carry on" onPress={onResume} />
+          <ScrapRound onScrap={onCancelRound} />
         </Paper>
       ) : null}
       <Paper style={{ paddingHorizontal: 18, paddingBottom: 18, paddingTop: 8 }}>

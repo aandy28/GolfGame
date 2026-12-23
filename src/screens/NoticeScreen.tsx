@@ -1,8 +1,10 @@
+import { useRef } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { chaosCard, formatCard, linesFor, personalCard, ruleFor, type FormatId } from '../engine/cards';
 import { handicapShots } from '../engine/course';
 import { chooser, currentHole, currentIndex, currentRecord, onTheSpot, scoreRound, stake, type Round } from '../engine/game';
 import { Button, Paper, Row, Sign, T, SIGN_SCALE } from '../ui/parts';
+import { CancelPanel } from './CancelPanel';
 import { C, shadow } from '../ui/theme';
 import { list } from '../ui/words';
 
@@ -27,7 +29,8 @@ export function HandedIn({ round }: { round: Round }) {
 /** As large as the longest word allows inside the sign. Its widest capitals are about 0.92 of the type size. */
 const titleSize = (name: string, screen: number) => Math.min(48, (screen - 100) / (Math.max(...name.split(' ').map((w) => w.length)) * 0.92)) / SIGN_SCALE;
 
-export function NoticeScreen({ round, onChoose, onCard }: { round: Round; onChoose: (f: FormatId) => void; onCard: () => void }) {
+export function NoticeScreen({ round, onChoose, onCard, onCancelHole, onCancelRound }: { round: Round; onChoose: (f: FormatId) => void; onCard: () => void; onCancelHole: () => void; onCancelRound: () => void }) {
+  const scroll = useRef<ScrollView>(null);
   const { width } = useWindowDimensions();
   const rec = currentRecord(round), hole = currentHole(round), f = formatCard(rec.format), i = currentIndex(round);
   const shots = handicapShots(round.handicaps, round.holes), { totals } = scoreRound(round), pot = stake(round), pick = chooser(round);
@@ -35,7 +38,7 @@ export function NoticeScreen({ round, onChoose, onCard }: { round: Round; onChoo
   const getting = round.names.flatMap((name, p) => (shots[p]![i] ? [{ name, n: shots[p]![i]! }] : []));
   const chaos = rec.chaos && chaosCard(rec.chaos);
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 14, flexGrow: 1 }}>
+    <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 14, flexGrow: 1 }}>
       <Row gap={14} style={{ alignItems: 'center' }}>
         <T accessibilityRole="header" accessibilityLabel={`Hole ${hole.number}`} font="sign" size={60}>{hole.number}</T>
         <View style={{ flex: 1 }}>
@@ -94,6 +97,7 @@ export function NoticeScreen({ round, onChoose, onCard }: { round: Round; onChoo
           <Button label={round.step === 'notice' ? 'Tee off' : 'Back to the card'} onPress={onCard} />
         </>
       )}
+      <CancelPanel onOpen={() => scroll.current?.scrollToEnd()} key={`${i}${round.step}`} round={round} onHole={onCancelHole} onRound={onCancelRound} />
     </ScrollView>
   );
 }
