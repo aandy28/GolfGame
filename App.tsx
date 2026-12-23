@@ -1,0 +1,138 @@
+import { Cabin_400Regular, Cabin_600SemiBold, Cabin_700Bold } from '@expo-google-fonts/cabin';
+import { HammersmithOne_400Regular } from '@expo-google-fonts/hammersmith-one';
+import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, BackHandler, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { CRICKET_ST_THOMAS, type Course } from './src/engine/course';
+import { act, startRound, type Action, type Player, type Round } from './src/engine/game';
+import { CardScreen } from './src/screens/CardScreen';
+import { CourseScreen } from './src/screens/CourseScreen';
+import { EnvelopeScreen } from './src/screens/EnvelopeScreen';
+import { MinutesScreen } from './src/screens/MinutesScreen';
+import { NoticeScreen } from './src/screens/NoticeScreen';
+import { emptyDraft } from './src/screens/ScoreEntry';
+import { StartScreen } from './src/screens/StartScreen';
+import { load, save, type Saved } from './src/storage';
+import { Envelope, Row } from './src/ui/parts';
+import { C } from './src/ui/theme';
+
+type Screen = { at: 'start' | 'courses' | 'notice' | 'card' | 'minutes' } | { at: 'envelope'; player: Player; open: boolean; back: 'notice' | 'card' };
+const SEAL_AFTER = 20_000;
+
+/** Where a saved round picks up. */
+const screenFor = (r: Round): Screen => ({ at: r.step === 'finished' ? 'minutes' : r.step === 'notice' ? 'notice' : 'card' });
+
+export default function App() {
+  const [fonts, fontError] = useFonts({ Cabin_400Regular, Cabin_600SemiBold, Cabin_700Bold, HammersmithOne_400Regular, NanumPenScript_400Regular });
+  const [data, setData] = useState<Saved | null>(null);
+  const [screen, setScreen] = useState<Screen>({ at: 'start' });
+  const [draft, setDraft] = useState(emptyDraft);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    void load().then((d) => {
+      setData(d);
+      if (d.round && d.round.step !== 'finished') setScreen(screenFor(d.round));
+    });
+  }, []);
+  useEffect(() => { if (data) void save(data); }, [data]);
+
+  const seal = useCallback(() => setScreen((s) => (s.at === 'envelope' && s.open ? { ...s, open: false } : s)), []);
+  const open = screen.at === 'envelope' && screen.open;
+  const stayAwake = useCallback(() => { clearTimeout(timer.current); if (open) timer.current = setTimeout(seal, SEAL_AFTER); }, [open, seal]);
+  useEffect(() => { stayAwake(); return () => clearTimeout(timer.current); }, [stayAwake]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => { if (state !== 'active') seal(); });
+    return () => sub.remove();
+  }, [seal]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen.at === 'start') return false;
+      setScreen({ at: screen.at === 'envelope' ? screen.back : 'start' });
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen]);
+
+  if (!data || (!fonts && !fontError)) return <View style={{ flex: 1, backgroundColor: C.sign }} />;
+
+  const { settings, round } = data;
+  const { playedAt } = data;
+  const courses: Course[] = [CRICKET_ST_THOMAS, ...data.courses].sort((a, b) => (playedAt[b.id] ?? 0) - (playedAt[a.id] ?? 0));
+  const course = courses.find((c) => c.id === settings.courseId) ?? CRICKET_ST_THOMAS;
+  const update = (part: Partial<Saved>) => setData((d) => d && { ...d, ...part });
+  const setSettings = (part: Partial<Saved['settings']>) => update({ settings: { ...settings, ...part } });
+  const go = (action: Action): Round => { const next = act(round!, action); update({ round: next }); return next; };
+
+  const begin = (again?: Round) => {
+    const names = (again?.names ?? settings.names.map((n, i) => n.trim() || `Player ${i ? 'B' : 'A'}`)) as [string, string];
+    const handicaps = again?.handicaps ?? (settings.handicaps.map((h) => parseInt(h, 10) || 0) as [number, number]);
+    // A rematch uses the same course if it still exists.
+    const where = again ? courses.find((c) => c.id === again.courseId) ?? course : course;
+    const teeName = again?.tee?.name ?? settings.teeName;
+    update({ playedAt: { ...playedAt, [where.id]: Date.now() }, round: startRound({ names, handicaps, course: where, length: where.holes.length <= 9 ? 'full' : again?.length ?? settings.length, teeName, seed: Date.now() | 0 }) });
+    setDraft(emptyDraft());
+    setScreen({ at: 'notice' });
+  };
+
+  const body = () => {
+    if (screen.at === 'courses') {
+      return (
+        <CourseScreen courses={courses} chosen={course.id} playedAt={playedAt} onClose={() => setScreen({ at: 'start' })}
+          onChoose={(courseId) => { setSettings({ courseId }); setScreen({ at: 'start' }); }}
+          onDelete={(id) => update({ courses: data.courses.filter((c) => c.id !== id) })}
+          onSave={(c) => {
+            const known = data.courses.some((x) => x.id === c.id);
+            update({ courses: known ? data.courses.map((x) => (x.id === c.id ? c : x)) : [...data.courses, c], settings: { ...settings, courseId: c.id } });
+            setScreen({ at: 'start' });
+          }} />
+      );
+    }
+    if (screen.at === 'start' || !round) {
+      return (
+        <StartScreen settings={settings} course={course} round={round} onChange={setSettings} onCourse={() => setScreen({ at: 'courses' })}
+          onStart={() => begin()} onResume={() => round && setScreen(screenFor(round))} />
+      );
+    }
+    if (screen.at === 'envelope') {
+      const { player, back } = screen;
+      return (
+        <EnvelopeScreen key={player} round={round} player={player} open={screen.open} onOpen={() => setScreen({ ...screen, open: true })} onClose={() => setScreen({ at: back })}
+          onPlay={(card, give) => { go({ type: 'play', player, card, give }); setScreen({ at: back }); }}
+          onDiscard={(card) => { go({ type: 'discard', player, card }); setScreen({ at: back }); }} />
+      );
+    }
+    if (screen.at === 'minutes') return <MinutesScreen round={round} onRematch={() => begin(round)} onHome={() => setScreen({ at: 'start' })} onFix={() => setScreen({ at: 'card' })} />;
+    if (screen.at === 'notice') {
+      return <NoticeScreen round={round} onChoose={(format) => go({ type: 'choose', format })} onCard={() => { if (round.step === 'notice') go({ type: 'teeOff' }); setScreen({ at: 'card' }); }} />;
+    }
+    return (
+      <CardScreen round={round} draft={draft} onDraft={setDraft} onNotice={() => setScreen({ at: 'notice' })} onEnvelope={(player) => setScreen({ at: 'envelope', player, open: false, back: 'card' })}
+        onSign={(entry) => { go({ type: 'sign', entry }); setDraft(emptyDraft()); }} onCorrect={(hole, entry) => go({ type: 'correct', hole, entry })}
+        onNext={() => { const next = round.step === 'finished' ? round : go({ type: 'next' }); setScreen(screenFor(next)); }} />
+    );
+  };
+
+  const tray = round && round.step !== 'finished' && (screen.at === 'notice' || screen.at === 'card') ? screen.at : null;
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.wall }} onTouchStart={stayAwake}>
+        <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+          <View style={{ flex: 1 }}>{body()}</View>
+          {tray && round ? (
+            <Row gap={12} style={{ paddingHorizontal: 20, paddingTop: 6 }}>
+              {([0, 1] as const).map((p) => (
+                <Envelope key={p} label={`${round.names[p]} ${round.hands[p].length}`} aria={`${round.names[p]}, ${round.hands[p].length} slips. Open envelope`}
+                  onPress={() => setScreen({ at: 'envelope', player: p, open: false, back: tray })} />
+              ))}
+            </Row>
+          ) : null}
+        </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
