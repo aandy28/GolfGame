@@ -10,7 +10,7 @@ export const SIGN_SCALE = 0.88;
 
 /** Android trims a line to its height, so letters with tails need more room than capitals and figures do. */
 function lineOf(font: keyof typeof F, children: ReactNode): number {
-  if (font === 'pen') return 1.32;
+  if (font === 'pen') return 1.45;
   if (font !== 'sign') return 1.4;
   const text = Array.isArray(children) ? children.join('') : String(children ?? '');
   return text === text.toUpperCase() ? 1.08 : 1.3;
@@ -70,16 +70,22 @@ export const Sign = ({ children, style }: { children: ReactNode; style?: StylePr
 
 export const Paper = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[styles.paper, style]}>{children}</View>;
 
-export function Envelope({ label, aria, onPress }: { label: string; aria: string; onPress: () => void }) {
+/** count goes on a line of its own, for when several envelopes share the row and a long name would hide it. */
+export function Envelope({ label, count, aria, onPress }: { label: string; count?: number; aria: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={aria} onPress={onPress} style={({ pressed }) => [styles.envelope, pressed && { opacity: 0.85 }]}>
       <Svg viewBox="0 0 170 80" preserveAspectRatio="none" style={StyleSheet.absoluteFill}><Path d="M0 0L85 34L170 0" fill={C.flap} stroke={C.kraftLine} strokeWidth={1} /></Svg>
-      <T font="pen" size={31} color={C.kraftInk} numberOfLines={1}>{label}</T>
+      {count === undefined ? <T font="pen" size={31} color={C.kraftInk} numberOfLines={1} adjustsFontSizeToFit>{label}</T> : (
+        <>
+          <T font="bold" size={15} color={C.kraftInk} maxFontSizeMultiplier={1}>{count}</T>
+          <T font="pen" size={label.length > 7 ? 21 : 26} color={C.kraftInk} numberOfLines={1} maxFontSizeMultiplier={1}>{label}</T>
+        </>
+      )}
     </Pressable>
   );
 }
 
-export function SealedEnvelope({ name, rival, onPress }: { name: string; rival: string; onPress: () => void }) {
+export function SealedEnvelope({ name, others, onPress }: { name: string; /** Whoever has to look away. */ others: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name} only. Open the envelope`} onPress={onPress} style={styles.sealed}>
       <Svg viewBox="0 0 350 250" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
@@ -87,7 +93,7 @@ export function SealedEnvelope({ name, rival, onPress }: { name: string; rival: 
         <Circle cx={175} cy={112} r={25} fill={C.red} /><Circle cx={175} cy={112} r={18} fill="none" stroke="#e98b80" strokeWidth={2} />
       </Svg>
       <T font="pen" size={50} color={C.kraftInk} numberOfLines={1}>{name} only</T>
-      <T font="semi" color={C.kraftInk} style={{ textAlign: 'center' }}>Tap to open. {rival}, study the trees.</T>
+      <T font="semi" color={C.kraftInk} style={{ textAlign: 'center' }}>Tap to open. {others}, study the trees.</T>
     </Pressable>
   );
 }

@@ -34,13 +34,14 @@ export function courseProblems(name: string, holes: Hole[]): string[] {
   return problems;
 }
 
-/** Handicap shots each player receives on each hole of the round. */
-export function handicapShots(handicaps: readonly [number, number], holes: readonly Hole[]): [number[], number[]] {
-  const gap = Math.abs(handicaps[0] - handicaps[1]);
-  const total = holes.length >= 18 ? gap : Math.round(gap / 2);
+/** Handicap shots each player receives on each hole of the round, playing off the lowest handicap. */
+export function handicapShots(handicaps: readonly number[], holes: readonly Hole[]): number[][] {
+  const lowest = Math.min(...handicaps);
   const order = holes.map((_, i) => i).sort((a, b) => holes[a]!.index - holes[b]!.index);
-  const given = holes.map(() => Math.floor(total / holes.length));
-  order.slice(0, total % holes.length).forEach((i) => { given[i]! += 1; });
-  const none = holes.map(() => 0);
-  return handicaps[0] >= handicaps[1] ? [given, none] : [none, given];
+  return handicaps.map((h) => {
+    const gap = h - lowest, total = holes.length >= 18 ? gap : Math.round(gap / 2);
+    const given = holes.map(() => Math.floor(total / holes.length));
+    order.slice(0, total % holes.length).forEach((i) => { given[i]! += 1; });
+    return given;
+  });
 }

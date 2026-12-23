@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { formatCard } from '../engine/cards';
 import { handicapShots } from '../engine/course';
-import { currentHole, currentIndex, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, type Entry, type Round } from '../engine/game';
+import { currentHole, currentIndex, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, type Entry, type Player, type Round } from '../engine/game';
 import { Button, Paper, Row, T } from '../ui/parts';
 import { C } from '../ui/theme';
-import { cell, drawLabel, pointsLabel, stampLabel } from '../ui/words';
+import { cell, drawLabel, pointsLabel, signed, stampLabel } from '../ui/words';
 import { HandedIn } from './NoticeScreen';
 import { ScoreEntry, draftFrom, type Draft } from './ScoreEntry';
 
@@ -27,7 +27,7 @@ function Stamp({ label }: { label: string }) {
 
 export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, onNotice, onEnvelope }: {
   round: Round; draft: Draft; onDraft: (d: Draft) => void; onSign: (e: Entry) => void; onCorrect: (hole: number, e: Entry) => void;
-  onNext: () => void; onNotice: () => void; onEnvelope: (p: 0 | 1) => void;
+  onNext: () => void; onNotice: () => void; onEnvelope: (p: Player) => void;
 }) {
   const at = currentIndex(round), rec = currentRecord(round), last = isLastHole(round), names = round.names;
   const shots = handicapShots(round.handicaps, round.holes), scores = scoreRound(round);
@@ -36,7 +36,8 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
   useEffect(() => setNine(at > 8 ? 1 : 0), [at]);
   const tooMany = mustDiscard(round);
   const from = nine * 9, shown = round.holes.slice(from, from + 9);
-  const yards = round.holes.some((h) => h.yards);
+  // With three or four players the yards and points columns make way, and points go beside each score.
+  const group = names.length > 2, yards = !group && round.holes.some((h) => h.yards);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 10, gap: 10 }} keyboardShouldPersistTaps="handled">
@@ -50,33 +51,34 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
           <T size={14} font="bold" style={styles.no}>Hole</T><T size={14} font="bold" style={styles.par}>Par</T>
           {yards ? <T size={14} font="bold" style={[styles.yds, { backgroundColor: round.tee?.colour }]}>Yards</T> : null}
           <T size={14} font="bold" color={C.red} style={styles.si}>Index</T>
-          <T size={14} font="bold" numberOfLines={1} style={styles.score}>{names[0]}</T><T size={14} font="bold" numberOfLines={1} style={styles.score}>{names[1]}</T>
-          <T size={14} font="bold" style={styles.pts}>Points</T>
+          {names.map((name, p) => <T key={p} size={name.length > 6 ? 11 : 14} font="bold" numberOfLines={1} style={styles.score}>{name}</T>)}
+          {group ? null : <T size={14} font="bold" style={styles.pts}>Points</T>}
         </Row>
         {shown.map((h, k) => {
           const i = from + k, r = round.records[i], e = r?.entry ?? null, live = i === at, s = scores.holes[i];
           const open = live || fixing?.hole === i;
-          const box = (p: 0 | 1) => {
+          const box = (p: Player) => {
             const pending = live && !e && rec && formatCard(rec.format).entry === 'strokes' ? draft.strokes[p] : null;
             const text = e ? cell(e, p) : pending ? String(pending) : '';
             return (
-              <View style={[styles.score, styles.box]}>
+              <View key={p} style={[styles.score, styles.box]}>
                 <T font="pen" size={text.length > 2 ? 22 : 29} color={C.pen} numberOfLines={1}>{text}</T>
-                {shots[p][i] ? <T size={20} font="bold" style={styles.dots}>{'\u2022'.repeat(shots[p][i]!)}</T> : null}
+                {shots[p]![i] ? <T size={20} font="bold" style={styles.dots}>{'\u2022'.repeat(shots[p]![i]!)}</T> : null}
+                {group && s?.points[p] ? <T size={13} font="bold" color={C.red} style={styles.won}>{signed(s.points[p]!)}</T> : null}
               </View>
             );
           };
           return (
             <View key={h.number} style={{ backgroundColor: open ? C.live : C.white, borderBottomWidth: open ? 2 : 1, borderColor: open ? C.ink : C.line }}>
               <Pressable disabled={!e || r?.format === undefined} accessibilityRole={e ? 'button' : undefined}
-                accessibilityLabel={`Hole ${h.number}, par ${h.par}, index ${h.index}${e && s ? `, ${names[0]} ${cell(e, 0) || 'no score'}, ${names[1]} ${cell(e, 1) || 'no score'}, points ${pointsLabel(s, names)}. Change the result` : ''}`}
+                accessibilityLabel={`Hole ${h.number}, par ${h.par}, index ${h.index}${e && s ? `, ${names.map((name, p) => `${name} ${cell(e, p) || 'no score'}`).join(', ')}, points ${pointsLabel(s, names)}. Change the result` : ''}`}
                 onPress={() => e && setFixing(fixing?.hole === i ? null : { hole: i, draft: draftFrom(e) })} style={[styles.row, { minHeight: live ? 42 : 36 }]}>
                 <T font="sign" size={live ? 25 : 17} style={styles.no}>{h.number}</T>
                 <T size={16} style={styles.par}>{h.par}</T>
                 {yards ? <View style={[styles.yds, styles.box, { backgroundColor: round.tee?.colour, borderLeftWidth: 0 }]}><T size={16}>{h.yards ?? ''}</T></View> : null}
                 <T size={16} color={C.red} style={styles.si}>{h.index}</T>
-                {box(0)}{box(1)}
-                <View style={[styles.pts, styles.box]}><T size={14} font="bold" color={C.red} numberOfLines={1} adjustsFontSizeToFit>{s ? pointsLabel(s, names) : ''}</T></View>
+                {names.map((_, p) => box(p))}
+                {group ? null : <View style={[styles.pts, styles.box]}><T size={14} font="bold" color={C.red} numberOfLines={1} adjustsFontSizeToFit>{s ? pointsLabel(s, names) : ''}</T></View>}
               </Pressable>
               {fixing?.hole === i && r ? (
                 <View style={styles.pad}>
@@ -92,8 +94,8 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
               ) : live && s ? (
                 <View style={styles.pad}>
                   <Row gap={16} style={{ alignItems: 'center', minHeight: 96, paddingHorizontal: 4 }}>
-                    <Stamp key={stampLabel(s, formatCard(rec.format), names)} label={stampLabel(s, formatCard(rec.format), names)} />
-                    <T accessibilityLiveRegion="polite" style={{ flex: 1 }}>{drawLabel(s, names, last)}</T>
+                    <Stamp key={stampLabel(s, formatCard(rec.format), e!, names)} label={stampLabel(s, formatCard(rec.format), e!, names)} />
+                    <T accessibilityLiveRegion="polite" style={{ flex: 1 }}>{drawLabel(s, rec.drew, names, last)}</T>
                   </Row>
                   {tooMany !== null
                     ? <Button label={`${names[tooMany]} must give a slip back`} onPress={() => onEnvelope(tooMany)} />
@@ -104,9 +106,9 @@ export function CardScreen({ round, draft, onDraft, onSign, onCorrect, onNext, o
           );
         })}
         <Row gap={0} style={[styles.row, { minHeight: 46, borderTopWidth: 1, borderColor: C.ink }]}>
-          <T font="bold" size={16} style={{ flex: 1, textAlign: 'right', paddingRight: 12 }}>Points so far</T>
-          {([0, 1] as const).map((p) => <T key={p} accessibilityLabel={`${names[p]} ${scores.totals[p]} points`} font="sign" size={25} color={C.red} style={styles.total}>{scores.totals[p]}</T>)}
-          <View style={styles.pts} />
+          <T font="bold" size={16} style={group ? { width: 122, paddingLeft: 12 } : { flex: 1, textAlign: 'right', paddingRight: 12 }}>{group ? 'Points' : 'Points so far'}</T>
+          {names.map((name, p) => <T key={p} accessibilityLabel={`${name} ${scores.totals[p]} points`} font="sign" size={25} color={C.red} style={[styles.total, group && { maxWidth: undefined }]}>{scores.totals[p]}</T>)}
+          {group ? null : <View style={styles.pts} />}
         </Row>
         <T size={14} font="bold" color={C.red} style={styles.slow}>PLEASE AVOID SLOW PLAY AT ALL TIMES</T>
       </Paper>
@@ -127,6 +129,7 @@ const styles = StyleSheet.create({
   total: { flex: 1, maxWidth: 64, textAlign: 'center' },
   pts: { width: 72, textAlign: 'center', textAlignVertical: 'center', paddingVertical: 5 },
   box: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderColor: C.line, paddingVertical: 0, paddingHorizontal: 2 },
+  won: { position: 'absolute', bottom: 0, right: 3 },
   dots: { position: 'absolute', top: -5, right: 2 },
   pad: { paddingHorizontal: 10, paddingBottom: 12, paddingTop: 2 },
   stamp: { borderWidth: 4, borderColor: C.red, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 170 },

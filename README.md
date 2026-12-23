@@ -1,6 +1,6 @@
 # By Order
 
-A card game for two golfers, played during a real round. Each hole has a notice from the Committee, and each player has an envelope of slips to help themselves or annoy their rival. The app deals the cards and keeps score.
+A card game for two to four golfers, played during a real round. Each hole has a notice from the Committee, and each player has an envelope of slips to help themselves or annoy a rival. The app deals the cards and keeps score.
 
 ## Put it on an Android phone
 

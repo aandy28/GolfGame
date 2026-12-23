@@ -16,7 +16,7 @@ import { EnvelopeScreen } from './src/screens/EnvelopeScreen';
 import { MinutesScreen } from './src/screens/MinutesScreen';
 import { NoticeScreen } from './src/screens/NoticeScreen';
 import { emptyDraft } from './src/screens/ScoreEntry';
-import { StartScreen } from './src/screens/StartScreen';
+import { StartScreen, playerLabel } from './src/screens/StartScreen';
 import { load, save, type Saved } from './src/storage';
 import { Envelope, Row } from './src/ui/parts';
 import { C } from './src/ui/theme';
@@ -70,8 +70,8 @@ export default function App() {
   const go = (action: Action): Round => { const next = act(round!, action); update({ round: next }); return next; };
 
   const begin = (again?: Round) => {
-    const names = (again?.names ?? settings.names.map((n, i) => n.trim() || `Player ${i ? 'B' : 'A'}`)) as [string, string];
-    const handicaps = again?.handicaps ?? (settings.handicaps.map((h) => parseInt(h, 10) || 0) as [number, number]);
+    const names = again?.names ?? settings.names.slice(0, settings.players).map((n, i) => n.trim() || playerLabel(i));
+    const handicaps = again?.handicaps ?? settings.handicaps.slice(0, settings.players).map((h) => parseInt(h, 10) || 0);
     // A rematch uses the same course if it still exists.
     const where = again ? courses.find((c) => c.id === again.courseId) ?? course : course;
     if (!where) return setScreen({ at: 'courses' });
@@ -105,7 +105,7 @@ export default function App() {
       const { player, back } = screen;
       return (
         <EnvelopeScreen key={player} round={round} player={player} open={screen.open} onOpen={() => setScreen({ ...screen, open: true })} onClose={() => setScreen({ at: back })}
-          onPlay={(card, give) => { go({ type: 'play', player, card, give }); setScreen({ at: back }); }}
+          onPlay={(card, more) => { go({ type: 'play', player, card, ...more }); setScreen({ at: back }); }}
           onDiscard={(card) => { go({ type: 'discard', player, card }); setScreen({ at: back }); }} />
       );
     }
@@ -128,9 +128,9 @@ export default function App() {
         <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View style={{ flex: 1 }}>{body()}</View>
           {tray && round ? (
-            <Row gap={12} style={{ paddingHorizontal: 20, paddingTop: 6 }}>
-              {([0, 1] as const).map((p) => (
-                <Envelope key={p} label={`${round.names[p]} ${round.hands[p].length}`} aria={`${round.names[p]}, ${round.hands[p].length} slips. Open envelope`}
+            <Row gap={round.names.length > 2 ? 6 : 12} style={{ paddingHorizontal: round.names.length > 2 ? 10 : 20, paddingTop: 6 }}>
+              {round.names.map((name, p) => (
+                <Envelope key={p} {...(round.names.length > 2 ? { label: name, count: round.hands[p]!.length } : { label: `${name} ${round.hands[p]!.length}` })} aria={`${name}, ${round.hands[p]!.length} slips. Open envelope`}
                   onPress={() => setScreen({ at: 'envelope', player: p, open: false, back: tray })} />
               ))}
             </Row>

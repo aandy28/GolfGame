@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { personalCard, type PersonalId } from '../engine/cards';
-import { HAND_LIMIT, blockedReason, lastPlayed, rivalOf, type Player, type Round } from '../engine/game';
+import { personalCard, ruleFor, whenFor, type PersonalId } from '../engine/cards';
+import { HAND_LIMIT, blockedReason, isGroup, lastPlayed, needsTarget, rivalsOf, untouchable, type Player, type Round } from '../engine/game';
 import { Button, Choice, Row, SealedEnvelope, T } from '../ui/parts';
 import { C } from '../ui/theme';
 
@@ -9,9 +9,12 @@ const tone = (id: PersonalId) => (personalCard(id).type === 'complaint' ? C.comp
 
 export function EnvelopeScreen({ round, player, open, onOpen, onClose, onPlay, onDiscard }: {
   round: Round; player: Player; open: boolean; onOpen: () => void; onClose: () => void;
-  onPlay: (card: PersonalId, give?: PersonalId) => void; onDiscard: (card: PersonalId) => void;
+  onPlay: (card: PersonalId, more: { give?: PersonalId; target?: Player }) => void; onDiscard: (card: PersonalId) => void;
 }) {
-  const hand = round.hands[player], name = round.names[player], rival = round.names[rivalOf(player)];
+  const hand = round.hands[player]!, name = round.names[player]!, rivals = rivalsOf(round, player), count = round.names.length;
+  const [target, setTarget] = useState<Player | null>(null);
+  const [aiming, setAiming] = useState(false);
+  const rival = isGroup(round) ? (target === null ? 'a rival' : round.names[target]!) : round.names[rivals[0]!]!;
   const [picked, setPicked] = useState<PersonalId | null>(null);
   const [giving, setGiving] = useState(false);
   const id = picked && hand.includes(picked) ? picked : hand[0];
@@ -27,7 +30,7 @@ export function EnvelopeScreen({ round, player, open, onOpen, onClose, onPlay, o
         <Button tone="plain" label="Seal and close" onPress={onClose} style={{ paddingHorizontal: 0 }} />
       </Row>
       {!open ? (
-        <View style={{ flexGrow: 1, justifyContent: 'center', minHeight: 300 }}><SealedEnvelope name={name} rival={rival} onPress={onOpen} /></View>
+        <View style={{ flexGrow: 1, justifyContent: 'center', minHeight: 300 }}><SealedEnvelope name={name} others={isGroup(round) ? 'Everyone else' : rival} onPress={onOpen} /></View>
       ) : !id || !card ? (
         <View style={{ flexGrow: 1, justifyContent: 'center', padding: 20 }}><T size={22} style={{ textAlign: 'center' }}>Nothing left. The Committee suggests losing a hole.</T></View>
       ) : (
@@ -43,13 +46,13 @@ export function EnvelopeScreen({ round, player, open, onOpen, onClose, onPlay, o
                   <T font="bold" color={C.slipInk}>{card.type === 'complaint' ? 'Complaint' : 'Permit'}</T><T font="bold" color={C.slipInk}>No. {card.number}</T>
                 </Row>
                 <T font="sign" size={46} color={C.slipInk} style={{ marginTop: 20 }}>{card.name}</T>
-                <T size={23} color={C.slipInk} style={{ marginTop: 14 }}>{card.rule}</T>
+                <T size={23} color={C.slipInk} style={{ marginTop: 14 }}>{ruleFor(card, count)}</T>
                 {copies ? <T font="bold" color={C.slipInk} style={{ marginTop: 10 }}>That would be {personalCard(copies).name}.</T> : null}
                 <View style={{ flexGrow: 1, minHeight: 24 }} />
                 <Row gap={12} style={{ alignItems: 'flex-end', borderBottomWidth: 1, borderColor: C.slipInk }}>
                   <T size={16} color={C.slipInk}>{card.type === 'complaint' ? 'Against' : 'Bearer'}</T><T font="pen" size={40} color={C.pen}>{card.type === 'complaint' ? rival : name}</T>
                 </Row>
-                <T size={16} font="semi" color={C.slipInk} style={{ marginTop: 8 }}>{card.when}</T>
+                <T size={16} font="semi" color={C.slipInk} style={{ marginTop: 8 }}>{whenFor(card, count)}</T>
               </View>
             </View>
           </View>
@@ -57,9 +60,19 @@ export function EnvelopeScreen({ round, player, open, onOpen, onClose, onPlay, o
             <View style={{ gap: 8 }}>
               <T font="bold">Which slip will you give {rival}?</T>
               <Row style={{ flexWrap: 'wrap' }}>
-                {hand.filter((c) => c !== id).map((c) => <Choice key={c} label={personalCard(c).name} on={false} idle={C.ink} background={tone(c)} ink={C.slipInk} height={52} onPress={() => { setGiving(false); onPlay(id, c); }} />)}
+                {hand.filter((c) => c !== id).map((c) => <Choice key={c} label={personalCard(c).name} on={false} idle={C.ink} background={tone(c)} ink={C.slipInk} height={52} onPress={() => { setGiving(false); onPlay(id, { give: c, target: target ?? undefined }); }} />)}
               </Row>
-              <Button tone="plain" label="Keep them" onPress={() => setGiving(false)} />
+              <Button tone="plain" label="Keep them" onPress={() => { setGiving(false); setTarget(null); }} />
+            </View>
+          ) : aiming ? (
+            <View style={{ gap: 8 }}>
+              <T font="bold">Who is it against?</T>
+              {rivals.map((p) => {
+                const no = untouchable(round, player, id, p);
+                return no ? <T key={p} style={{ textAlign: 'center', paddingVertical: 8 }}>{round.names[p]}: {no.toLowerCase()}</T>
+                  : <Button key={p} label={round.names[p]!} onPress={() => { setAiming(false); if (id === 'blind-swap') { setTarget(p); setGiving(true); } else onPlay(id, { target: p }); }} />;
+              })}
+              <Button tone="plain" label="Think again" onPress={() => setAiming(false)} />
             </View>
           ) : (
             <>
@@ -68,7 +81,7 @@ export function EnvelopeScreen({ round, player, open, onOpen, onClose, onPlay, o
               </Row>
               {over
                 ? <Button label={`Give back ${card.name}`} style={{ marginTop: 12 }} onPress={() => onDiscard(id)} />
-                : <Button label={why ?? 'Hand it in'} disabled={!!why} style={{ marginTop: 12 }} onPress={() => (id === 'blind-swap' ? setGiving(true) : onPlay(id))} />}
+                : <Button label={why ?? 'Hand it in'} disabled={!!why} style={{ marginTop: 12 }} onPress={() => (needsTarget(round, id) ? setAiming(true) : id === 'blind-swap' ? setGiving(true) : onPlay(id, {}))} />}
             </>
           )}
         </>

@@ -14,3 +14,7 @@ it('starts fresh if the saved data is missing or damaged', () => {
 it('fills in anything an older save did not have', () => {
   expect(parseSaved('{"version":1,"settings":{"length":"back"}}')).toEqual({ ...EMPTY, settings: { ...EMPTY.settings, length: 'back' } });
 });
+it('keeps the names from before there could be more than two players', () => {
+  const { settings } = parseSaved('{"version":1,"settings":{"names":["Sam","Alex"],"handicaps":["24","12"]}}');
+  expect(settings).toMatchObject({ players: 2, names: ['Sam', 'Alex', '', ''], handicaps: ['24', '12', '', ''] });
+});

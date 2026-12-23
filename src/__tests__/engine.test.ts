@@ -1,9 +1,10 @@
-import { CHAOS, FORMATS, PERSONALS, clash, formatCard, suitsPar, type ChaosId, type FormatId, type PersonalId } from '../engine/cards';
+import { CHAOS, FORMATS, PERSONALS, clash, formatCard, linesFor, ruleFor, suitsPar, whenFor, type ChaosId, type FormatId, type PersonalId } from '../engine/cards';
 import { courseProblems, handicapShots, holesFor } from '../engine/course';
 import {
   HAND_LIMIT, act, blockedReason, cardsSeen, chooser, currentHole, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, stake, startRound,
-  type Entry, type Play, type Player, type Round,
+  needsTarget, untouchable, type Entry, type Play, type Player, type Round,
 } from '../engine/game';
+import { drawLabel, pointsLabel, stampLabel } from '../ui/words';
 import { SAMPLE_COURSE as CST } from './fixtures/course';
 
 const start = (over: Partial<Parameters<typeof startRound>[0]> = {}) =>
@@ -40,6 +41,12 @@ describe('the deck', () => {
     PERSONALS.forEach((p) => expect(p.rule.length).toBeLessThanOrEqual(135));
     CHAOS.forEach((c) => expect(Math.max(...c.lines.map((l) => l.length))).toBeLessThanOrEqual(24));
   });
+  it('never says both, neither or your rival picks when three or four are playing', () => {
+    FORMATS.forEach((f) => { const t = ruleFor(f, 4); expect(t).not.toMatch(/\bboth\b|\bneither\b|rival/i); expect(t.length).toBeLessThanOrEqual(135); });
+    PERSONALS.forEach((p) => { expect(`${ruleFor(p, 3)} ${whenFor(p, 3)}`).not.toMatch(/\bboth\b|\bneither\b|\beither\b/i); if (p.type === 'permit') expect(ruleFor(p, 3)).not.toMatch(/your rival/i); });
+    CHAOS.forEach((c) => { const t = linesFor(c, 4); expect(t.join(' ')).not.toMatch(/BOTH|RIVAL/); expect(Math.max(...t.map((l) => l.length))).toBeLessThanOrEqual(24); });
+    FORMATS.forEach((f) => expect(ruleFor(f, 2)).toBe(f.rule));
+  });
   it('has plenty of notices for every par', () => {
     [3, 4, 5].forEach((par) => expect(FORMATS.filter((f) => suitsPar(f, par)).length).toBeGreaterThanOrEqual(24));
   });
@@ -61,7 +68,7 @@ describe('courses', () => {
 
 describe('handicap shots', () => {
   it.each([0, 1, 12, 18, 28])('gives all %i shots over 18 holes', (gap) => {
-    const [a, b] = handicapShots([gap, 0], CST.holes);
+    const [a, b] = handicapShots([gap, 0], CST.holes) as [number[], number[]];
     expect(a.reduce((x, y) => x + y, 0)).toBe(gap);
     expect(b.every((x) => x === 0)).toBe(true);
     expect(Math.max(...a) - Math.min(...a)).toBeLessThanOrEqual(1);
@@ -69,7 +76,7 @@ describe('handicap shots', () => {
   it('halves the gap over 9 and gives them on the hardest holes', () => {
     const front = holesFor(CST, 'front').map((i) => CST.holes[i]!);
     expect(handicapShots([12, 24], front)).toEqual([Array(9).fill(0), [1, 0, 1, 1, 1, 0, 1, 0, 1]]);
-    expect(handicapShots([1, 0], front)[0].reduce((x, y) => x + y)).toBe(1);
+    expect(handicapShots([1, 0], front)[0]!.reduce((x, y) => x + y)).toBe(1);
   });
 });
 
@@ -148,22 +155,23 @@ describe('scoring', () => {
 
 const entryFor = (r: Round, n: number): Entry => {
   switch (formatCard(currentRecord(r).format).entry) {
-    case 'strokes': return strokes(3 + (n % 4), 3 + ((n >> 2) % 4));
-    case 'exact': return { kind: 'exact', exact: [n % 2 === 0, n % 3 === 0] };
-    case 'nearest': return { kind: 'nearest', winner: ([0, 1, null] as const)[n % 3]! };
+    case 'strokes': return { kind: 'strokes', strokes: r.names.map((_, p) => 3 + ((n >> (2 * p)) % 4)) };
+    case 'exact': return { kind: 'exact', exact: r.names.map((_, p) => n % (p + 2) === 0) };
+    case 'nearest': return { kind: 'nearest', winner: [...r.names.keys(), null][n % (r.names.length + 1)]! };
     case 'allies': return { kind: 'allies', strokes: 3 + (n % 5) };
-    case 'bid': return { kind: 'bid', bidder: (n % 2) as Player, made: n % 3 === 0 };
+    case 'bid': return { kind: 'bid', bidder: n % r.names.length, made: n % 3 === 0 };
   }
 };
-const cardsIn = (r: Round) => [...r.personalPile, ...r.personalDiscard, ...r.hands[0], ...r.hands[1]].sort();
+const cardsIn = (r: Round) => [...r.personalPile, ...r.personalDiscard, ...r.hands.flat()].sort();
 
 describe('whole rounds', () => {
-  it.each(['front', 'back', 'full'] as const)('plays 200 %s rounds without breaking a rule', (length) => {
+  it.each([2, 3, 4].flatMap((n) => (['front', 'back', 'full'] as const).map((length) => [n, length] as const)))('plays 200 rounds for %i, %s, without breaking a rule', (size, length) => {
+    const names = ['Sam', 'Alex', 'Jo', 'Lee'].slice(0, size);
     const all = PERSONALS.map((c) => c.id).sort();
     const chaosPerRound: number[] = [];
     let chaos = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      let r = start({ seed, length, handicaps: [seed % 40, (seed * 7) % 40] });
+      let r = start({ names, seed, length, handicaps: names.map((_, p) => (seed * (p * 6 + 1)) % 40) });
       let n = seed;
       while (r.step !== 'finished') {
         const rec = currentRecord(r);
@@ -171,20 +179,24 @@ describe('whole rounds', () => {
         if (rec.choices) { expect(chooser(r)).not.toBeNull(); expect(new Set(rec.choices).size).toBe(3); r = act(r, { type: 'choose', format: rec.choices[n % 3]! }); }
         expect(suitsPar(formatCard(currentRecord(r).format), currentHole(r).par)).toBe(true);
         for (const step of ['notice', 'playing']) {
-          for (const p of [0, 1] as Player[]) for (const c of [...r.hands[p]]) {
-            if (n++ % 3) continue;
-            const why = blockedReason(r, p, c), after = act(r, { type: 'play', player: p, card: c, give: r.hands[p].find((x) => x !== c) });
+          for (const p of names.keys()) for (const c of [...r.hands[p]!]) {
+            if (n++ % 3 || !r.hands[p]!.includes(c)) continue;
+            const target = needsTarget(r, c) ? [...names.keys()].filter((x) => !untouchable(r, p, c, x))[0] : undefined;
+            const why = blockedReason(r, p, c), after = act(r, { type: 'play', player: p, card: c, give: r.hands[p]!.find((x) => x !== c), target });
             expect(after === r).toBe(why !== null);
             r = after;
             expect(cardsIn(r)).toEqual(all);
+            const hit = currentRecord(r).plays.filter((x) => !x.cancelled && x.target !== undefined).map((x) => x.target);
+            expect(new Set(hit).size).toBe(hit.length);
           }
           if (step === 'notice') r = act(r, { type: 'teeOff' });
         }
         r = act(r, { type: 'sign', entry: entryFor(r, n++) });
         expect(r.step).toBe('signed');
+        if (size > 2) expect(mustDiscard(r)).toBeNull();
         for (let p = mustDiscard(r); p !== null; p = mustDiscard(r)) {
           expect(act(r, { type: 'next' })).toBe(r);
-          r = act(r, { type: 'discard', player: p, card: r.hands[p][0]! });
+          r = act(r, { type: 'discard', player: p, card: r.hands[p]![0]! });
         }
         expect(Math.max(...r.hands.map((h) => h.length))).toBeLessThanOrEqual(HAND_LIMIT);
         expect(cardsIn(r)).toEqual(all);
@@ -195,6 +207,8 @@ describe('whole rounds', () => {
       chaos = 0;
       const s = scoreRound(r);
       expect(s.holes).toHaveLength(r.holes.length);
+      expect(s.totals).toHaveLength(size);
+      expect(s.totals.every(Number.isFinite)).toBe(true);
       expect(JSON.parse(JSON.stringify(r))).toEqual(r);
     }
     // A little chaos: around two telegrams over nine holes, four over eighteen.
@@ -222,7 +236,7 @@ describe('slips', () => {
     const before = r;
     for (let seed = 1; seed < 30; seed++) {
       r = act({ ...before, seed }, { type: 'play', player: 0, card: 'blind-swap', give: 'nudge' });
-      if (r.hands[1].includes('not-so-fast')) break;
+      if (r.hands[1]!.includes('not-so-fast')) break;
     }
     expect(r.hands).toEqual([['forgiven'], ['not-so-fast', 'nudge']]);
     r = act(r, { type: 'play', player: 1, card: 'not-so-fast' });
@@ -278,11 +292,11 @@ it('keeps back the cards seen last time', () => {
       if (currentRecord(first).choices) first = act(first, { type: 'choose', format: currentRecord(first).choices![0]! });
       first = act(first, { type: 'teeOff' });
       first = act(first, { type: 'sign', entry: entryFor(first, seed) });
-      for (let p = mustDiscard(first); p !== null; p = mustDiscard(first)) first = act(first, { type: 'discard', player: p, card: first.hands[p][0]! });
+      for (let p = mustDiscard(first); p !== null; p = mustDiscard(first)) first = act(first, { type: 'discard', player: p, card: first.hands[p]![0]! });
       first = act(first, { type: 'next' });
     }
     const seen = cardsSeen(first), again = start({ seed: seed + 500, recent: seen });
-    expect([...again.hands[0], ...again.hands[1]].some((c) => seen.includes(c))).toBe(false);
+    expect(again.hands.flat().some((c) => seen.includes(c))).toBe(false);
     expect(seen).not.toContain(again.records[0]!.format);
   }
 });
@@ -291,4 +305,94 @@ it('shows carried points in the stake', () => {
   const r = scored([{ format: 'straight-fight', entry: strokes(4, 4) }, { format: 'duel', entry: strokes(4, 4) }]);
   r.records[1]!.entry = null;
   expect(stake(r)).toEqual({ hole: 2, carried: 2 });
+});
+
+describe('three and four players', () => {
+  const four = { names: ['Sam', 'Alex', 'Jo', 'Lee'], handicaps: [0, 0, 0, 0] };
+  const all = (...n: number[]): Entry => ({ kind: 'strokes', strokes: n });
+  const fight = (...n: number[]) => ({ format: 'straight-fight' as const, entry: all(...n) });
+  it('gives shots off the lowest handicap', () => {
+    const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
+    expect(handicapShots([24, 12, 30, 12], CST.holes).map(sum)).toEqual([12, 0, 18, 0]);
+  });
+  it('needs one outright winner, and carries a tie for the lead', () => {
+    expect(totals(scored([fight(5, 4, 6, 5)], four))).toEqual([0, 2, 0, 0]);
+    const r = scored([fight(4, 4, 6, 5), fight(5, 5, 3, 5)], four);
+    expect(totals(r)).toEqual([0, 0, 4, 0]);
+    expect(scoreRound(r).holes[1]!.draws).toEqual([true, true, false, true]);
+  });
+  it('pays everyone else when a bid is missed, and leaves the carry-over waiting', () => {
+    const r = scored([fight(4, 4, 4, 4), { format: 'bidding-war', entry: { kind: 'bid', bidder: 2, made: false } }, fight(3, 4, 4, 4)], four);
+    expect(totals(r)).toEqual([5, 1, 0, 1]);
+    expect(scoreRound(r).holes[1]!).toMatchObject({ winner: null, carry: 2, draws: [false, false, true, false] });
+    expect(totals(scored([{ format: 'heavy-crown', chaos: 'jackpot', entry: { kind: 'bid', bidder: 0, made: true } }], four))).toEqual([4, 0, 0, 0]);
+  });
+  it('takes a point from everyone else for The Heist', () => {
+    expect(totals(scored([{ format: 'heist', entry: all(5, 3, 4, 4) }], four))).toEqual([-1, 1, -1, -1]);
+  });
+  it('measures a Duel against the next best score', () => {
+    expect(totals(scored([{ format: 'duel', entry: all(3, 4, 7, 7) }], four))).toEqual([2, 0, 0, 0]);
+    expect(totals(scored([{ format: 'duel', entry: all(3, 5, 7, 7) }], four))).toEqual([3, 0, 0, 0]);
+  });
+  it('settles ties only among those who tied', () => {
+    expect(totals(scored([{ ...fight(4, 4, 6, 6), plays: [play(2, 'casting-vote')] }], four))).toEqual([0, 0, 0, 0]);
+    expect(totals(scored([{ ...fight(4, 4, 6, 6), plays: [play(1, 'casting-vote')] }], four))).toEqual([0, 2, 0, 0]);
+    expect(totals(scored([fight(3, 4, 4, 4), { format: 'duel', chaos: 'underdog', entry: all(4, 4, 6, 6) }], four))).toEqual([2, 2, 0, 0]);
+    expect(scoreRound(scored([{ format: 'duel', chaos: 'underdog', entry: all(4, 4, 6, 6) }], four)).carry).toBe(2);
+  });
+  it('taxes only the player named', () => {
+    const tax = (target: Player): Play => ({ ...play(3, 'function-tax'), target });
+    expect(totals(scored([{ ...fight(3, 4, 4, 4), plays: [tax(0)] }], four))).toEqual([1, 0, 0, 0]);
+    expect(totals(scored([{ ...fight(3, 4, 4, 4), plays: [tax(1)] }], four))).toEqual([2, 0, 0, 0]);
+  });
+  it('reports points nobody won at the end', () => {
+    const r = scored(Array.from({ length: 9 }, () => fight(4, 4, 4)), { names: ['Sam', 'Alex', 'Jo'], handicaps: [0, 0, 0] });
+    expect(scoreRound(r)).toMatchObject({ totals: [0, 0, 0], unclaimed: 18, carry: 0 });
+  });
+
+  const holding = (...hands: PersonalId[][]) => { const r = start(four); r.hands = hands; r.records = [{ format: 'straight-fight', chaos: null, plays: [], entry: null }]; return r; };
+  it('makes a complaint name its target, once each a hole', () => {
+    let r = holding(['club-thief'], ['sand-levy'], ['function-tax'], ['office-closed']);
+    expect(needsTarget(r, 'club-thief')).toBe(true);
+    expect(act(r, { type: 'play', player: 0, card: 'club-thief' })).toBe(r);
+    expect(act(r, { type: 'play', player: 0, card: 'club-thief', target: 0 })).toBe(r);
+    r = act(r, { type: 'play', player: 0, card: 'club-thief', target: 2 });
+    expect(untouchable(r, 1, 'sand-levy', 2)).toMatch(/Had one/);
+    expect(act(r, { type: 'play', player: 1, card: 'sand-levy', target: 2 })).toBe(r);
+    expect(act(r, { type: 'play', player: 1, card: 'sand-levy', target: 0 })).not.toBe(r);
+  });
+  it('closes the office only for the player named', () => {
+    const r = act(holding(['office-closed'], ['head-start'], ['head-start'], []), { type: 'play', player: 0, card: 'office-closed', target: 1 });
+    expect(blockedReason(r, 1, 'head-start')).toMatch(/Sam has closed/);
+    expect(blockedReason(r, 2, 'head-start')).toBeNull();
+  });
+  it('lets anyone overrule the latest slip, and only that one', () => {
+    let r = holding(['fresh-paper', 'nudge'], ['head-start'], ['not-so-fast'], ['copycat', 'not-so-fast']);
+    r = act(r, { type: 'play', player: 0, card: 'fresh-paper' });
+    r = act(r, { type: 'play', player: 1, card: 'head-start' });
+    r = act(r, { type: 'play', player: 2, card: 'not-so-fast' });
+    expect(currentRecord(r).plays.map((x) => !!x.cancelled)).toEqual([false, true, false]);
+    expect(blockedReason(r, 3, 'not-so-fast')).toMatch(/Nobody/);
+  });
+  it('swaps with the player named, and puts it back if overruled', () => {
+    let r = holding(['blind-swap', 'nudge'], ['forgiven'], ['do-over'], ['not-so-fast']);
+    r = act(r, { type: 'play', player: 0, card: 'blind-swap', give: 'nudge', target: 2 });
+    expect(r.hands).toEqual([['do-over'], ['forgiven'], ['nudge'], ['not-so-fast']]);
+    r = act(r, { type: 'play', player: 3, card: 'not-so-fast' });
+    expect(r.hands).toEqual([['nudge'], ['forgiven'], ['do-over'], []]);
+  });
+  it('gives nothing to a full envelope, and says so', () => {
+    let r = holding(['nudge', 'forgiven', 'do-over'], [], [], []);
+    r = act(act(r, { type: 'teeOff' }), { type: 'sign', entry: all(5, 4, 5, 5) });
+    expect(currentRecord(r).drew).toEqual([false, false, true, true]);
+    expect(mustDiscard(r)).toBeNull();
+    expect(drawLabel(scoreRound(r).holes[0]!, currentRecord(r).drew, r.names, false)).toBe("Jo and Lee each draw a slip. Sam's envelope is full.");
+  });
+  it('sums up a hole in words', () => {
+    const say = (h: Parameters<typeof scored>[0][0]) => { const r = scored([h], four), x = scoreRound(r).holes[0]!; return [stampLabel(x, formatCard(h.format), h.entry, r.names), pointsLabel(x, r.names)]; };
+    expect(say({ format: 'heist', entry: all(3, 4, 4, 4) })).toEqual(['Sam +1', 'Sam +1, others \u22121']);
+    expect(say({ format: 'bidding-war', entry: { kind: 'bid', bidder: 2, made: false } })).toEqual(['Jo missed', 'All but Jo +1']);
+    expect(say({ format: 'call-it', entry: { kind: 'exact', exact: [true, false, true, false] } })).toEqual(['2 right', 'Sam, Jo +2']);
+    expect(say(fight(4, 4, 5, 5))).toEqual(['Tied', 'Tied']);
+  });
 });

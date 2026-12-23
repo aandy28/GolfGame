@@ -8,14 +8,15 @@ import type { Names } from '../ui/words';
 
 /** Half-finished answers for one hole. Kept by the app so opening an envelope doesn't lose them. */
 export interface Draft {
-  strokes: [number | null, number | null];
-  exact: [boolean | null, boolean | null];
+  /** One per player. Missing or null means not filled in yet. */
+  strokes: (number | null | undefined)[];
+  exact: (boolean | null | undefined)[];
   nearest?: Player | null;
   shared: number | null;
   bidder: Player | null;
   made: boolean | null;
 }
-export const emptyDraft = (): Draft => ({ strokes: [null, null], exact: [null, null], shared: null, bidder: null, made: null });
+export const emptyDraft = (): Draft => ({ strokes: [], exact: [], shared: null, bidder: null, made: null });
 
 export function draftFrom(e: Entry): Draft {
   const d = emptyDraft();
@@ -27,10 +28,10 @@ export function draftFrom(e: Entry): Draft {
   return d;
 }
 
-export function toEntry(f: FormatCard, d: Draft): Entry | null {
+export function toEntry(f: FormatCard, d: Draft, players: number): Entry | null {
   switch (f.entry) {
-    case 'strokes': return d.strokes[0] && d.strokes[1] ? { kind: 'strokes', strokes: [d.strokes[0], d.strokes[1]] } : null;
-    case 'exact': return d.exact[0] !== null && d.exact[1] !== null ? { kind: 'exact', exact: [d.exact[0], d.exact[1]] } : null;
+    case 'strokes': { const strokes = d.strokes.filter((n): n is number => !!n); return strokes.length === players ? { kind: 'strokes', strokes } : null; }
+    case 'exact': { const exact = d.exact.filter((x): x is boolean => typeof x === 'boolean'); return exact.length === players ? { kind: 'exact', exact } : null; }
     case 'nearest': return d.nearest !== undefined ? { kind: 'nearest', winner: d.nearest } : null;
     case 'allies': return d.shared ? { kind: 'allies', strokes: d.shared } : null;
     case 'bid': return d.bidder !== null && d.made !== null ? { kind: 'bid', bidder: d.bidder, made: d.made } : null;
@@ -62,11 +63,11 @@ function Keys({ who, base, value, onChange }: { who: string; base: number; value
   );
 }
 
-const Line = ({ label, children }: { label: string; children: ReactNode }) => (
-  <Row gap={6} style={{ alignItems: 'center', marginTop: 7 }}><T size={16} font="bold" numberOfLines={1} style={{ width: 58 }}>{label}</T>{children}</Row>
+const Line = ({ label, wide, wrap, children }: { label: string; /** Room for a long name, so every row lines up. */ wide: boolean; wrap?: boolean; children: ReactNode }) => (
+  <Row gap={6} style={{ alignItems: 'center', marginTop: 7 }}><T size={label.length > 6 ? 14 : 16} font="bold" numberOfLines={1} style={{ width: wide ? 70 : 58 }}>{label}</T>{wrap ? <Row gap={6} style={{ flex: 1, flexWrap: 'wrap' }}>{children}</Row> : children}</Row>
 );
 const Pick = ({ label, on, onPress, aria }: { label: string; on: boolean; onPress: () => void; aria?: string }) => (
-  <Choice label={label} aria={aria} on={on} ring={C.pen} idle={C.rule} background={on ? C.pen : C.white} ink={on ? C.white : C.ink} height={46} onPress={onPress} />
+  <Choice label={label} aria={aria} on={on} ring={C.pen} idle={C.rule} background={on ? C.pen : C.white} ink={on ? C.white : C.ink} height={46} style={{ minWidth: 80 }} onPress={onPress} />
 );
 
 export function ScoreEntry({ format: f, par, names, draft: d, onDraft, label, onDone, spot }: {
@@ -75,33 +76,34 @@ export function ScoreEntry({ format: f, par, names, draft: d, onDraft, label, on
   spot: Player;
 }) {
   const fixed = f.id === 'heavy-crown';
-  const entry = toEntry(f, fixed ? { ...d, bidder: spot } : d);
+  const entry = toEntry(f, fixed ? { ...d, bidder: spot } : d, names.length);
   const hint = HINTS[f.id] ?? (f.entry === 'strokes' ? 'Include any shots added or taken off by slips.' : null);
-  const both = <V,>(pair: [V, V], p: Player, v: V): [V, V] => (p === 0 ? [v, pair[1]] : [pair[0], v]);
-  const people = [0, 1] as const;
+  const put = <V,>(row: (V | null | undefined)[], p: Player, v: V) => names.map((_, i) => (i === p ? v : row[i] ?? null));
+  const people = names.map((_, p) => p), group = names.length > 2, wide = names.some((n) => n.length > 6);
+  const neither = group ? { 'Too close': 'Tied', Neither: 'Nobody' }[f.neither ?? 'Too close'] ?? f.neither! : f.neither ?? 'Too close';
   return (
     <View>
       {hint ? <T size={15} style={{ marginTop: 4 }}>{hint}</T> : null}
       {f.entry === 'strokes' && people.map((p) => (
-        <Line key={p} label={names[p]}><Keys who={names[p]} base={f.fullScore ? Math.max(1, par - 1) : 1} value={d.strokes[p]} onChange={(n) => onDraft({ ...d, strokes: both(d.strokes, p, n) })} /></Line>
+        <Line wide={wide} key={p} label={names[p]!}><Keys who={names[p]!} base={f.fullScore ? Math.max(1, par - 1) : 1} value={d.strokes[p] ?? null} onChange={(n) => onDraft({ ...d, strokes: put(d.strokes, p, n) })} /></Line>
       ))}
-      {f.entry === 'allies' && <Line label="Shared"><Keys who="Shared score" base={Math.max(1, par - 1)} value={d.shared} onChange={(shared) => onDraft({ ...d, shared })} /></Line>}
+      {f.entry === 'allies' && <Line wide={wide} label="Shared"><Keys who="Shared score" base={Math.max(1, par - 1)} value={d.shared} onChange={(shared) => onDraft({ ...d, shared })} /></Line>}
       {f.entry === 'exact' && people.map((p) => (
-        <Line key={p} label={names[p]}>
-          <Pick label="Exactly right" aria={`${names[p]} exactly right`} on={d.exact[p] === true} onPress={() => onDraft({ ...d, exact: both(d.exact, p, true) })} />
-          <Pick label="Wrong" aria={`${names[p]} wrong`} on={d.exact[p] === false} onPress={() => onDraft({ ...d, exact: both(d.exact, p, false) })} />
+        <Line wide={wide} key={p} label={names[p]!}>
+          <Pick label="Exactly right" aria={`${names[p]} exactly right`} on={d.exact[p] === true} onPress={() => onDraft({ ...d, exact: put(d.exact, p, true) })} />
+          <Pick label="Wrong" aria={`${names[p]} wrong`} on={d.exact[p] === false} onPress={() => onDraft({ ...d, exact: put(d.exact, p, false) })} />
         </Line>
       ))}
       {f.entry === 'nearest' && (
-        <Line label={f.prompt ?? 'Nearest'}>
-          {people.map((p) => <Pick key={p} label={names[p]} on={d.nearest === p} onPress={() => onDraft({ ...d, nearest: p })} />)}
-          <Pick label={f.neither ?? 'Too close'} on={d.nearest === null} onPress={() => onDraft({ ...d, nearest: null })} />
+        <Line wide={wide} label={f.prompt ?? 'Nearest'} wrap={group}>
+          {people.map((p) => <Pick key={p} label={names[p]!} on={d.nearest === p} onPress={() => onDraft({ ...d, nearest: p })} />)}
+          <Pick label={neither} on={d.nearest === null} onPress={() => onDraft({ ...d, nearest: null })} />
         </Line>
       )}
       {f.entry === 'bid' && (
         <>
-          {fixed ? null : <Line label="Bidder">{people.map((p) => <Pick key={p} label={names[p]} on={d.bidder === p} onPress={() => onDraft({ ...d, bidder: p })} />)}</Line>}
-          <Line label={fixed ? names[spot] : 'Result'}>
+          {fixed ? null : <Line wide={wide} label="Bidder" wrap={group}>{people.map((p) => <Pick key={p} label={names[p]!} on={d.bidder === p} onPress={() => onDraft({ ...d, bidder: p })} />)}</Line>}
+          <Line wide={wide} label={fixed ? names[spot]! : 'Result'}>
             <Pick label="Made it" on={d.made === true} onPress={() => onDraft({ ...d, made: true })} />
             <Pick label="Missed" on={d.made === false} onPress={() => onDraft({ ...d, made: false })} />
           </Line>

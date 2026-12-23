@@ -2,13 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Course, Length } from './engine/course';
 import type { Round } from './engine/game';
 
-export interface Settings { names: [string, string]; handicaps: [string, string]; courseId: string; teeName: string; length: Length; }
+/** names and handicaps always hold four, so nothing typed is lost when the number of players changes. */
+export interface Settings { players: number; names: string[]; handicaps: string[]; courseId: string; teeName: string; length: Length; }
 /** playedAt: when each course was last played, by course id. */
 export interface Saved { version: 1; settings: Settings; courses: Course[]; round: Round | null; playedAt: Record<string, number>; recent: string[]; }
 
 export const EMPTY: Saved = {
   version: 1,
-  settings: { names: ['', ''], handicaps: ['', ''], courseId: '', teeName: '', length: 'front' },
+  settings: { players: 2, names: ['', '', '', ''], handicaps: ['', '', '', ''], courseId: '', teeName: '', length: 'front' },
   courses: [],
   round: null,
   playedAt: {},
@@ -23,7 +24,11 @@ export function parseSaved(text: string | null): Saved {
     const data = JSON.parse(text) as Partial<Saved>;
     if (data.version !== 1) return EMPTY;
     const round = data.round?.version === 1 && Array.isArray(data.round.records) && data.round.records.length ? data.round : null;
-    return { version: 1, settings: { ...EMPTY.settings, ...data.settings }, courses: Array.isArray(data.courses) ? data.courses : [], round, playedAt: data.playedAt ?? {}, recent: Array.isArray(data.recent) ? data.recent : [] };
+    const settings = { ...EMPTY.settings, ...data.settings };
+    const four = (v: string[]) => EMPTY.settings.names.map((_, i) => v[i] ?? '');
+    settings.names = four(settings.names);
+    settings.handicaps = four(settings.handicaps);
+    return { version: 1, settings, courses: Array.isArray(data.courses) ? data.courses : [], round, playedAt: data.playedAt ?? {}, recent: Array.isArray(data.recent) ? data.recent : [] };
   } catch {
     return EMPTY;
   }
