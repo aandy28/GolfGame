@@ -139,11 +139,13 @@ export default function App() {
   };
 
   const tray = round && round.step !== 'finished' && (screen.at === 'notice' || screen.at === 'card') ? screen.at : null;
+  const atStart = screen.at === 'start' || (!round && screen.at !== 'opening' && screen.at !== 'tour' && screen.at !== 'courses');
   const page = screen.at === 'tour' ? PAGES[screen.page]! : null;
   return (
     <SafeAreaProvider>
       <StatusBar style={page?.light ? 'light' : 'dark'} />
-      <SafeAreaView style={{ flex: 1, backgroundColor: page?.background ?? (screen.at === 'opening' ? C.plate : C.wall) }} onTouchStart={stayAwake}>
+      {/* The start screen runs its colour up behind the clock, so it handles the top edge itself. */}
+      <SafeAreaView edges={atStart ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: page?.background ?? (screen.at === 'opening' ? C.plate : C.wall) }} onTouchStart={stayAwake}>
         <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View style={{ flex: 1 }}>{body()}</View>
           {tray && round ? (

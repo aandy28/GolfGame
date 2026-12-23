@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { handicapShots, holesFor, holesFrom, teeYards, type Course, type Length } from '../engine/course';
 import { currentHole, type Round } from '../engine/game';
 import type { Settings } from '../storage';
-import { Button, Choice, Paper, Row, Sign, T } from '../ui/parts';
+import { Chairman } from '../ui/Chairman';
+import { Button, Choice, Paper, Row, T } from '../ui/parts';
 import { C, F } from '../ui/theme';
 import { ScrapRound } from './CancelPanel';
 import { list, plural } from '../ui/words';
@@ -19,10 +21,34 @@ const HOW = [
 
 export const playerLabel = (i: number) => `Player ${'ABCD'[i]}`;
 
+/** The chairman leans out from behind the first card. Tap him and he tips his hat. */
+function Header({ top }: { top: number }) {
+  // Narrow phones get a smaller title and chairman, so the two never touch.
+  const fit = Math.min(1, useWindowDimensions().width / 360);
+  const lift = useRef(new Animated.Value(0)).current, useNativeDriver = Platform.OS !== 'web';
+  const tip = () => {
+    lift.setValue(0);
+    Animated.sequence([
+      Animated.timing(lift, { toValue: 0.42, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver }),
+      Animated.timing(lift, { toValue: 0, duration: 300, easing: Easing.bounce, useNativeDriver }),
+    ]).start();
+  };
+  return (
+    <View style={[styles.header, { height: 180 + top }]}>
+      <View accessible accessibilityRole="header" accessibilityLabel="By Order of the Committee" style={{ paddingBottom: 26 }}>
+        <T font="sign" size={47 * fit} maxFontSizeMultiplier={1}>BY{'\n'}ORDER</T>
+        <T font="semi" size={16} maxFontSizeMultiplier={1.1}>of the Committee</T>
+      </View>
+      <Pressable accessible={false} onPress={tip} style={styles.chairman}><Chairman height={172 * fit} lift={lift} /></Pressable>
+    </View>
+  );
+}
+
 export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume, onTour, onCancelRound }: {
   settings: Settings; course: Course | null; round: Round | null;
   onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void; onTour: () => void; onCancelRound: () => void;
 }) {
+  const { top } = useSafeAreaInsets();
   const [sure, setSure] = useState(false);
   const [how, setHow] = useState(false);
   const hc = settings.handicaps.slice(0, settings.players).map((h) => parseInt(h, 10) || 0);
@@ -35,8 +61,10 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
   const set = (key: 'names' | 'handicaps', i: number, v: string) => onChange({ [key]: settings[key].map((x, j) => (j === i ? v : x)) });
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Sign><T accessibilityRole="header" font="sign" size={48} color={C.white} numberOfLines={1} adjustsFontSizeToFit>BY ORDER</T><T size={18} color={C.white}>of the Committee</T></Sign>
+    <View style={{ flex: 1 }}>
+    <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <Header top={top} />
+      <View style={styles.page}>
       {round && round.step !== 'finished' ? (
         <Paper style={{ padding: 18, gap: 12 }}>
           <T size={18}>{list(round.names)} have reached hole {currentHole(round).number}.</T>
@@ -96,12 +124,18 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
       </Paper>
       <Button tone="plain" label={how ? 'Hide the rules' : 'How it works'} onPress={() => setHow(!how)} />
       {how ? <Paper style={{ padding: 18, gap: 12 }}>{HOW.map((h) => <T key={h}>{h}</T>)}<Button label="Ask the Chairman to explain" onPress={onTour} /></Paper> : null}
+      </View>
     </ScrollView>
+    {/* Keeps the clock readable once the page has scrolled up behind it. */}
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, backgroundColor: C.plate }} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, gap: 18, flexGrow: 1 },
+  page: { paddingHorizontal: 20, paddingBottom: 20, gap: 18, marginTop: -12 },
+  header: { backgroundColor: C.plate, paddingLeft: 20, justifyContent: 'flex-end', overflow: 'hidden' },
+  chairman: { position: 'absolute', right: 4, bottom: -8 },
   field: { borderBottomWidth: 1, borderColor: C.rule, paddingTop: 10 },
   pen: { fontFamily: F.pen, fontSize: 33, color: C.pen, height: 50, padding: 0, includeFontPadding: false },
 });
