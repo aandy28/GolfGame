@@ -5,7 +5,7 @@ import type { Round } from './engine/game';
 /** names and handicaps always hold four, so nothing typed is lost when the number of players changes. */
 export interface Settings { players: number; names: string[]; handicaps: string[]; courseId: string; teeName: string; length: Length; }
 /** playedAt: when each course was last played, by course id. */
-export interface Saved { version: 1; settings: Settings; courses: Course[]; round: Round | null; playedAt: Record<string, number>; recent: string[]; }
+export interface Saved { version: 1; settings: Settings; courses: Course[]; round: Round | null; playedAt: Record<string, number>; recent: string[]; /** Whether the chairman has explained the game. */ toured: boolean; }
 
 export const EMPTY: Saved = {
   version: 1,
@@ -14,6 +14,7 @@ export const EMPTY: Saved = {
   round: null,
   playedAt: {},
   recent: [],
+  toured: false,
 };
 const KEY = 'by-order';
 
@@ -28,7 +29,7 @@ export function parseSaved(text: string | null): Saved {
     const four = (v: string[]) => EMPTY.settings.names.map((_, i) => v[i] ?? '');
     settings.names = four(settings.names);
     settings.handicaps = four(settings.handicaps);
-    return { version: 1, settings, courses: Array.isArray(data.courses) ? data.courses : [], round, playedAt: data.playedAt ?? {}, recent: Array.isArray(data.recent) ? data.recent : [] };
+    return { version: 1, settings, courses: Array.isArray(data.courses) ? data.courses : [], round, playedAt: data.playedAt ?? {}, recent: Array.isArray(data.recent) ? data.recent : [], toured: data.toured === true };
   } catch {
     return EMPTY;
   }

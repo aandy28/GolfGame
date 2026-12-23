@@ -4,6 +4,7 @@ import { LibreFranklin_400Regular } from '@expo-google-fonts/libre-franklin/400R
 import { LibreFranklin_600SemiBold } from '@expo-google-fonts/libre-franklin/600SemiBold';
 import { LibreFranklin_700Bold } from '@expo-google-fonts/libre-franklin/700Bold';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, View } from 'react-native';
@@ -15,13 +16,18 @@ import { CourseScreen } from './src/screens/CourseScreen';
 import { EnvelopeScreen } from './src/screens/EnvelopeScreen';
 import { MinutesScreen } from './src/screens/MinutesScreen';
 import { NoticeScreen } from './src/screens/NoticeScreen';
+import { Opening } from './src/screens/Opening';
 import { emptyDraft } from './src/screens/ScoreEntry';
 import { StartScreen, playerLabel } from './src/screens/StartScreen';
+import { PAGES, TourScreen } from './src/screens/TourScreen';
 import { load, save, type Saved } from './src/storage';
 import { Envelope, Row } from './src/ui/parts';
 import { C } from './src/ui/theme';
 
-type Screen = { at: 'start' | 'courses' | 'notice' | 'card' | 'minutes' } | { at: 'envelope'; player: Player; open: boolean; back: 'notice' | 'card' };
+type Screen = { at: 'opening' | 'start' | 'courses' | 'notice' | 'card' | 'minutes' } | { at: 'tour'; page: number } | { at: 'envelope'; player: Player; open: boolean; back: 'notice' | 'card' };
+// The launch screen stays up until there's something to draw, then the opening takes over from it.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 const SEAL_AFTER = 20_000;
 
 /** Where a saved round picks up. */
@@ -30,13 +36,14 @@ const screenFor = (r: Round): Screen => ({ at: r.step === 'finished' ? 'minutes'
 export default function App() {
   const [fonts, fontError] = useFonts({ Besley_800ExtraBold, JustMeAgainDownHere_400Regular, LibreFranklin_400Regular, LibreFranklin_600SemiBold, LibreFranklin_700Bold });
   const [data, setData] = useState<Saved | null>(null);
-  const [screen, setScreen] = useState<Screen>({ at: 'start' });
+  const [screen, setScreen] = useState<Screen>({ at: 'opening' });
   const [draft, setDraft] = useState(emptyDraft);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     void load().then((d) => {
       setData(d);
+      // In the middle of a round, get straight back to it.
       if (d.round && d.round.step !== 'finished') setScreen(screenFor(d.round));
     });
   }, []);
@@ -52,14 +59,17 @@ export default function App() {
   }, [seal]);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (screen.at === 'start') return false;
+      // The tour steps back through its own pages.
+      if (screen.at === 'start' || screen.at === 'opening' || screen.at === 'tour') return false;
       setScreen({ at: screen.at === 'envelope' ? screen.back : 'start' });
       return true;
     });
     return () => sub.remove();
   }, [screen]);
 
-  if (!data || (!fonts && !fontError)) return <View style={{ flex: 1, backgroundColor: C.sign }} />;
+  const ready = !!data && (fonts || !!fontError);
+  useEffect(() => { if (ready) void SplashScreen.hideAsync().catch(() => undefined); }, [ready]);
+  if (!data || !ready) return <View style={{ flex: 1, backgroundColor: C.plate }} />;
 
   const { settings, round } = data;
   const { playedAt } = data;
@@ -82,7 +92,11 @@ export default function App() {
     setScreen({ at: 'notice' });
   };
 
+  const endTour = (at: 'start' | 'courses') => { update({ toured: true }); setScreen({ at }); };
+
   const body = () => {
+    if (screen.at === 'opening') return <Opening onDone={() => setScreen(data.toured ? { at: 'start' } : { at: 'tour', page: 0 })} />;
+    if (screen.at === 'tour') return <TourScreen page={screen.page} onPage={(page) => setScreen({ at: 'tour', page })} hasCourse={!!course} onAddCourse={() => endTour('courses')} onDone={() => endTour('start')} />;
     if (screen.at === 'courses') {
       return (
         <CourseScreen courses={courses} chosen={course?.id ?? ''} playedAt={playedAt} onClose={() => setScreen({ at: 'start' })}
@@ -98,7 +112,7 @@ export default function App() {
     if (screen.at === 'start' || !round) {
       return (
         <StartScreen settings={settings} course={course} round={round} onChange={setSettings} onCourse={() => setScreen({ at: 'courses' })}
-          onStart={() => begin()} onResume={() => round && setScreen(screenFor(round))} />
+          onTour={() => setScreen({ at: 'tour', page: 0 })} onStart={() => begin()} onResume={() => round && setScreen(screenFor(round))} />
       );
     }
     if (screen.at === 'envelope') {
@@ -121,10 +135,11 @@ export default function App() {
   };
 
   const tray = round && round.step !== 'finished' && (screen.at === 'notice' || screen.at === 'card') ? screen.at : null;
+  const page = screen.at === 'tour' ? PAGES[screen.page]! : null;
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.wall }} onTouchStart={stayAwake}>
+      <StatusBar style={page?.light ? 'light' : 'dark'} />
+      <SafeAreaView style={{ flex: 1, backgroundColor: page?.background ?? (screen.at === 'opening' ? C.plate : C.wall) }} onTouchStart={stayAwake}>
         <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View style={{ flex: 1 }}>{body()}</View>
           {tray && round ? (

@@ -18,9 +18,9 @@ const HOW = [
 
 export const playerLabel = (i: number) => `Player ${'ABCD'[i]}`;
 
-export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume }: {
+export function StartScreen({ settings, course, round, onChange, onCourse, onStart, onResume, onTour }: {
   settings: Settings; course: Course | null; round: Round | null;
-  onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void;
+  onChange: (s: Partial<Settings>) => void; onCourse: () => void; onStart: () => void; onResume: () => void; onTour: () => void;
 }) {
   const [sure, setSure] = useState(false);
   const [how, setHow] = useState(false);
@@ -93,7 +93,7 @@ export function StartScreen({ settings, course, round, onChange, onCourse, onSta
         </>)}
       </Paper>
       <Button tone="plain" label={how ? 'Hide the rules' : 'How it works'} onPress={() => setHow(!how)} />
-      {how ? <Paper style={{ padding: 18, gap: 12 }}>{HOW.map((h) => <T key={h}>{h}</T>)}</Paper> : null}
+      {how ? <Paper style={{ padding: 18, gap: 12 }}>{HOW.map((h) => <T key={h}>{h}</T>)}<Button label="Ask the Chairman to explain" onPress={onTour} /></Paper> : null}
     </ScrollView>
   );
 }
