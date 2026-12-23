@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { CHAOS, FORMATS, PERSONALS } from '../src/engine/cards.ts';
 
-const SAMPLES = ['The Heist', 'Out of Jail', 'Second Opinion', 'Thank-You Note', 'Musical Balls', 'Strict Silence', 'Again, Please', 'Wedge Embargo'];
+const SAMPLES = ['The Heist', 'Thank-You Note', 'Musical Balls'];
 
 const all = [
   ...FORMATS.map((c) => ({ kind: 'notice', name: c.name, text: c.rule, foot: c.joke, points: c.points })),
