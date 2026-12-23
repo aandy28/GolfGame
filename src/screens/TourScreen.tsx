@@ -43,13 +43,14 @@ export const PAGES: Page[] = [
     </>),
   },
   {
-    title: 'Telegrams just turn up.', background: C.red, light: true,
-    text: "They change the hole for everyone, without warning. Even I don't know when one's coming.",
+    title: 'Any other business?', background: C.red, light: true,
+    text: "There's always some. It turns up without warning and changes the hole for everyone.",
     art: (lift) => (<>
       <View style={[styles.peek, { top: 30 }]}><Chairman height={206} startled lift={lift} /></View>
       <View style={styles.wire}>
-        <T size={15} font="bold" color={C.slipInk}>Urgent telegram</T>
-        {['SWAP BALLS AFTER', 'THE TEE SHOTS STOP'].map((l, i) => <T key={l} font="bold" size={16} color={C.slipInk} maxFontSizeMultiplier={1} style={[styles.tape, { marginLeft: i * 7 }]}>{l}</T>)}
+        <T size={15} font="bold" color={C.slipInk}>Any other business</T>
+        <T font="sign" size={24} color={C.slipInk} maxFontSizeMultiplier={1}>Musical Balls</T>
+        <T font="bold" size={16} color={C.slipInk} maxFontSizeMultiplier={1}>Swap balls after the tee shots.</T>
       </View>
     </>),
   },
@@ -147,7 +148,6 @@ const styles = StyleSheet.create({
   signInner: { flex: 1, borderWidth: 2, borderColor: C.white, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, gap: 5 },
   slip: { position: 'absolute', top: 66, width: 142, height: 170, padding: 11 },
   wire: { position: 'absolute', left: 18, right: 18, top: 204, backgroundColor: C.chaos, padding: 14, alignItems: 'flex-start', gap: 5 },
-  tape: { backgroundColor: C.white, paddingHorizontal: 9, paddingVertical: 1 },
   card: { position: 'absolute', left: 14, right: 14, top: 182, backgroundColor: C.white, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 8 },
   cardRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: C.line, minHeight: 30 },
   cell: { flex: 1, textAlign: 'center' },

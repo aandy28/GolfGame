@@ -59,12 +59,10 @@ h1 { font-size: 13.4vw; line-height: .9; letter-spacing: -.03em; text-transform:
 #card .notice { background: var(--sign); color: #fff; padding: 8px; border-radius: 20px; text-align: center; align-content: stretch; }
 .notice > div { border: 2px solid #fff; border-radius: 13px; padding: 1.3rem 1rem; display: grid; gap: 1rem; align-content: center; }
 #card .notice h3 { text-transform: uppercase; font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
-#card .permit, #card .complaint, #card .telegram { color: var(--slip-ink); padding: 1.5rem; }
+#card .permit, #card .complaint, #card .business { color: var(--slip-ink); padding: 1.5rem; }
 #card .permit { background: var(--permit); }
 #card .complaint { background: var(--complaint); }
-#card .telegram { background: var(--chaos); }
-.tape { display: grid; justify-items: start; gap: 5px; font-weight: 700; }
-.tape span { background: #fff; padding: 2px 9px; }
+#card .business { background: var(--chaos); }
 #spent { font-weight: 600; font-size: 1.2rem; }
 #spent:empty { display: none; }
 #spent:focus { outline: 0; }
@@ -75,7 +73,7 @@ h1 { font-size: 13.4vw; line-height: .9; letter-spacing: -.03em; text-transform:
 .notices { color: var(--sign); }
 .permits { color: var(--pen); }
 .complaints { color: var(--red); }
-.telegrams { color: #80590a; }
+h3.business { color: #80590a; }
 
 /* Adding a course */
 .course { background: var(--complaint); color: var(--slip-ink); padding: var(--gap) var(--edge) 0; display: flex; flex-direction: column-reverse; gap: 2.2rem; overflow: hidden; }

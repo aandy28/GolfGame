@@ -8,7 +8,7 @@ const SAMPLES = ['The Heist', 'Thank-You Note', 'Musical Balls'];
 const all = [
   ...FORMATS.map((c) => ({ kind: 'notice', name: c.name, text: c.rule, foot: c.joke, points: c.points })),
   ...PERSONALS.map((c) => ({ kind: c.type, name: c.name, text: c.rule, foot: c.when, number: c.number })),
-  ...CHAOS.map((c) => ({ kind: 'telegram', name: c.name, lines: c.lines })),
+  ...CHAOS.map((c) => ({ kind: 'business', name: c.name, text: c.rule, foot: c.joke })),
 ];
 const cards = SAMPLES.map((name) => all.find((c) => c.name === name) ?? (() => { throw new Error(`No card called ${name}`); })());
 writeFileSync(new URL('../site/cards.js', import.meta.url), `// Made by scripts/site-cards.mjs. Don't edit by hand.\nconst CARDS = ${JSON.stringify(cards, null, 1)};\n`);

@@ -15,12 +15,9 @@ const CARDS = [
   "number": 59
  },
  {
-  "kind": "telegram",
+  "kind": "business",
   "name": "Musical Balls",
-  "lines": [
-   "SWAP BALLS AFTER",
-   "THE TEE SHOTS STOP",
-   "NO SULKING STOP"
-  ]
+  "text": "Swap balls after the tee shots.",
+  "foot": "No sulking."
  }
 ];

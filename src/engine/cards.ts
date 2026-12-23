@@ -67,7 +67,7 @@ export const FORMATS: readonly FormatCard[] = [
     rule: "Fewest putts wins. Only putts from on the green count. A chip-in counts as one putt.", joke: "Every one of them has been noted." },
   { id: 'progress-report', name: "Progress Report", pars: [4, 5], points: 2, entry: 'nearest', shots: false, fullScore: false,
     rule: "Nearest the hole wins after two shots on a par 4, or three on a par 5. Penalties count as shots.", joke: "Early promise will be recorded. So will the other thing." },
-  { id: 'extra-business', name: "Extra Business", pars: ANY, points: 1, entry: 'nearest', shots: false, fullScore: false,
+  { id: 'extra-business', name: "Extra Time", pars: ANY, points: 1, entry: 'nearest', shots: false, fullScore: false,
     rule: "Once both have holed out, each hits one putt from the same spot on the fringe. Nearest the hole wins.", groupRule: "Once everyone has holed out, each hits one putt from the same spot on the fringe. Nearest the hole wins.", joke: "Then kindly vacate the green." },
   { id: 'three-motions', name: "Three Motions", pars: ANY, points: 2, entry: 'nearest', shots: false, fullScore: false, prompt: "Winner",
     rule: "Win two of three: first on the green, nearest once both are on, first to hole out. Furthest from the hole always plays first.", groupRule: "Win two of three: first on the green, nearest once all are on, first to hole out. If nobody does, points carry over.", joke: "All in favour, say nothing and putt." },
@@ -238,25 +238,26 @@ export type ChaosId = 'musical-balls' | 'one-hand' | 'pass-it-on' | 'jackpot'
   | 'extra-post' | 'open-files' | 'stuck-record' | 'second-reading' | 'generous-mood'
   | 'lucky-seven' | 'blackout';
 
-export interface ChaosCard { id: ChaosId; name: string; lines: readonly string[]; /** Wording for three or four players. */ groupLines?: readonly string[]; }
+/** Any other business: turns up without warning and changes the hole for everyone. */
+export interface ChaosCard { id: ChaosId; name: string; rule: string; /** Wording for three or four players. */ groupRule?: string; joke: string; }
 
 export const CHAOS: readonly ChaosCard[] = [
-  { id: 'musical-balls', name: 'Musical Balls', lines: ['SWAP BALLS AFTER', 'THE TEE SHOTS STOP', 'NO SULKING STOP'], groupLines: ["PLAY THE NEXT PLAYERS", "BALL AFTER TEE SHOT STOP", "NO SULKING STOP"] },
-  { id: 'one-hand', name: 'One Hand', lines: ['FIRST PUTTS TO BE', 'ONE HANDED STOP', 'BOTH PLAYERS STOP'], groupLines: ["FIRST PUTTS TO BE", "ONE HANDED STOP", "ALL PLAYERS STOP"] },
-  { id: 'pass-it-on', name: 'Pass It On', lines: ['ENVELOPES HAVE BEEN', 'SWAPPED STOP', 'LOOK AGAIN STOP'], groupLines: ["EVERY ENVELOPE HAS", "MOVED ALONG ONE STOP", "LOOK AGAIN STOP"] },
-  { id: 'jackpot', name: 'Jackpot', lines: ['THIS HOLE COUNTS', 'DOUBLE STOP', 'CARRY OVERS DO NOT STOP'] },
-  { id: 'peg-shortage', name: "Peg Shortage", lines: ["TEE PEGS HAVE RUN OUT", "PLAY OFF THE GROUND STOP", "BOTH PLAYERS STOP"], groupLines: ["TEE PEGS HAVE RUN OUT", "PLAY OFF THE GROUND STOP", "ALL PLAYERS STOP"] },
-  { id: 'early-arrival', name: "Early Arrival", lines: ["BOTH TO PLAY FROM THE", "FORWARD TEE STOP", "NO SWAGGERING STOP"], groupLines: ["ALL TO PLAY FROM THE", "FORWARD TEE STOP", "NO SWAGGERING STOP"] },
-  { id: 'eyes-up', name: "Eyes Up", lines: ["LOOK AT HOLE NOT BALL", "ON FIRST PUTTS STOP", "BOTH PLAYERS STOP"], groupLines: ["LOOK AT HOLE NOT BALL", "ON FIRST PUTTS STOP", "ALL PLAYERS STOP"] },
-  { id: 'putter-swap', name: "Putter Swap", lines: ["SWAP PUTTERS FOR", "THIS HOLE STOP", "LEFTIES MAY DECLINE STOP"], groupLines: ["PASS PUTTERS ALONG ONE", "FOR THIS HOLE STOP", "LEFTIES MAY DECLINE STOP"] },
-  { id: 'underdog', name: "Underdog", lines: ["IF THIS HOLE IS TIED", "WHOEVER IS BEHIND", "WINS IT STOP"], groupLines: ["IF TOP SCORES ARE TIED", "THE TIED PLAYER FURTHEST", "BEHIND WINS IT STOP"] },
-  { id: 'extra-post', name: "Extra Post", lines: ["BOTH DRAW ONE MORE SLIP", "AFTER THIS HOLE STOP", "FILE NEATLY STOP"], groupLines: ["ALL DRAW ONE MORE SLIP", "AFTER THIS HOLE STOP", "FILE NEATLY STOP"] },
-  { id: 'open-files', name: "Open Files", lines: ["SHOW EACH OTHER", "YOUR SLIPS NOW STOP", "NO GASPING STOP"] },
-  { id: 'stuck-record', name: "Stuck Record", lines: ["SECOND SHOT MUST USE", "SAME CLUB AS FIRST STOP", "NOT SAND OR PUTTS STOP"] },
-  { id: 'second-reading', name: "Second Reading", lines: ["READ RIVALS FIRST PUTT", "AND TELL THE TRUTH STOP", "THEY MAY IGNORE IT STOP"], groupLines: ["READ NEXT PLAYERS FIRST", "PUTT AND TELL TRUTH STOP", "THEY MAY IGNORE IT STOP"] },
-  { id: 'generous-mood', name: "Generous Mood", lines: ["ALL SECOND PUTTS COUNT", "AS HOLED STOP", "BE BOLD STOP"] },
-  { id: 'lucky-seven', name: "Lucky Seven", lines: ["INSIDE 30 YARDS USE", "A SEVEN IRON STOP", "NOT SAND OR PUTTS STOP"] },
-  { id: 'blackout', name: "Blackout", lines: ["NO GPS LASERS OR", "YARDAGE SIGNS STOP", "GUESS LIKE GENTRY STOP"] },
+  { id: 'musical-balls', name: 'Musical Balls', rule: "Swap balls after the tee shots.", groupRule: "After the tee shots, everyone plays the next player's ball.", joke: "No sulking." },
+  { id: 'one-hand', name: 'One Hand', rule: "Both players must take their first putt one-handed.", groupRule: "Everyone must take their first putt one-handed.", joke: "Either hand will do." },
+  { id: 'pass-it-on', name: 'Pass It On', rule: "Your envelopes have been swapped. Look again.", groupRule: "Every envelope has moved along one player. Look again.", joke: "Nobody saw who did it." },
+  { id: 'jackpot', name: 'Jackpot', rule: "This hole counts double. Points carried over don't.", joke: "The treasurer is lying down." },
+  { id: 'peg-shortage', name: "Peg Shortage", rule: "The tee pegs have run out. You both play your tee shots off the ground.", groupRule: "The tee pegs have run out. Everyone plays their tee shot off the ground.", joke: "A stern letter has been sent." },
+  { id: 'early-arrival', name: "Early Arrival", rule: "You both play this hole from the forward tee.", groupRule: "Everyone plays this hole from the forward tee.", joke: "No swaggering." },
+  { id: 'eyes-up', name: "Eyes Up", rule: "On your first putts, you both look at the hole, not the ball.", groupRule: "On your first putts, everyone looks at the hole, not the ball.", joke: "Trust the process." },
+  { id: 'putter-swap', name: "Putter Swap", rule: "Swap putters for this hole. Left-handers may decline.", groupRule: "Pass your putters along one player for this hole. Left-handers may decline.", joke: "Wipe the grip first." },
+  { id: 'underdog', name: "Underdog", rule: "If this hole is tied, whoever is behind in the match wins it.", groupRule: "If the top scores are tied, the tied player furthest behind in the match wins the hole.", joke: "The leader's objection is noted." },
+  { id: 'extra-post', name: "Extra Post", rule: "You both draw one more slip after this hole.", groupRule: "Everyone draws one more slip after this hole.", joke: "File it neatly." },
+  { id: 'open-files', name: "Open Files", rule: "Show each other your slips now.", joke: "No gasping." },
+  { id: 'stuck-record', name: "Stuck Record", rule: "Play your second shot with the same club as your first. Bunkers and putts are exempt.", joke: "Play your second shot with... sorry." },
+  { id: 'second-reading', name: "Second Reading", rule: "Read your rival's first putt and tell them the truth. They may ignore it.", groupRule: "Read the next player's first putt and tell them the truth. They may ignore it.", joke: "They probably should." },
+  { id: 'generous-mood', name: "Generous Mood", rule: "Every second putt counts as holed.", joke: "Be bold with the first." },
+  { id: 'lucky-seven', name: "Lucky Seven", rule: "Inside 30 yards, use a 7-iron. Bunkers and putts are exempt.", joke: "Leave the wedge alone." },
+  { id: 'blackout', name: "Blackout", rule: "No GPS, lasers or yardage signs on this hole.", joke: "Squint and hope." },
 ];
 
 /** Slips that change a score, so they only mean something when full scores are being compared. */
@@ -272,7 +273,7 @@ export const personalCard = (id: PersonalId): PersonalCard => personals[id]!;
 export const chaosCard = (id: ChaosId): ChaosCard => chaos[id]!;
 export const isChaos = (id: string): id is ChaosId => id in chaos;
 
-/** Telegrams that contradict or spoil a notice, so they never appear on the same hole. */
+/** Business that contradict or spoil a notice, so the two never appear on the same hole. */
 const CLASHES: Partial<Record<ChaosId, readonly FormatId[]>> = {
   'stuck-record': ['single-use', 'light-bag', 'old-faithful'],
   'lucky-seven': ['putter-country', 'single-use', 'light-bag', 'old-faithful'],
@@ -289,4 +290,3 @@ export const suitsPar = (card: FormatCard, par: number) => card.pars.includes(Ma
 // ---------- wording for two players, or for three and four ----------
 export const ruleFor = (c: { rule: string; groupRule?: string }, players: number) => (players > 2 && c.groupRule) || c.rule;
 export const whenFor = (c: PersonalCard, players: number) => (players > 2 && c.groupWhen) || c.when;
-export const linesFor = (c: ChaosCard, players: number) => (players > 2 && c.groupLines) || c.lines;

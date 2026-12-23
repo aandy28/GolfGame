@@ -13,7 +13,7 @@ export const SLOW: readonly CardId[] = [
 ];
 
 /** Fewest cards that still make a good eighteen holes for four, with quick play on. */
-const LEAST = { notices: 18, parThrees: 12, slips: 26, telegrams: 8 };
+const LEAST = { notices: 18, parThrees: 12, slips: 26, business: 8 };
 
 export const struckOff = (v: Verdicts): CardId[] => (Object.keys(v) as CardId[]).filter((id) => v[id] === 'strike');
 
@@ -21,7 +21,7 @@ export function canStrike(v: Verdicts, id: CardId): boolean {
   const out = new Set<CardId>([...SLOW, ...struckOff(v), id]);
   const notices = FORMATS.filter((f) => !out.has(f.id));
   if (FORMATS.some((f) => f.id === id)) return notices.length >= LEAST.notices && notices.filter((f) => f.pars.includes(3)).length >= LEAST.parThrees;
-  if (CHAOS.some((c) => c.id === id)) return CHAOS.filter((c) => !out.has(c.id)).length >= LEAST.telegrams;
+  if (CHAOS.some((c) => c.id === id)) return CHAOS.filter((c) => !out.has(c.id)).length >= LEAST.business;
   return PERSONALS.filter((p) => !out.has(p.id)).length >= LEAST.slips;
 }
 

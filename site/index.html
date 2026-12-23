@@ -30,7 +30,7 @@
       <p><a class="button" href="by-order.apk" download>Download for Android</a></p>
       <p>Free, no adverts, no account. It's a test version, so <a href="#install">install it by hand</a>.</p>
     </div>
-    <img class="phone" src="assets/telegram.webp" width="780" height="1560" alt="The app on hole 7. A yellow telegram, Blackout, bans GPS, lasers and yardage signs. Below it a green notice, Wedge Embargo, says nothing more lofted than a 9-iron may be used.">
+    <img class="phone" src="assets/business.webp" width="780" height="1560" alt="The app on hole 7. A yellow card headed Any other business, called Blackout, bans GPS, lasers and yardage signs. Below it a green notice, Wedge Embargo, says nothing more lofted than a 9-iron may be used.">
   </div>
 </header>
 
@@ -74,8 +74,8 @@
       <p>Keep them in your envelope until you need help.</p>
       <h3 class="complaints">18 complaints</h3>
       <p>Hand one in to make things worse for a rival.</p>
-      <h3 class="telegrams">16 telegrams</h3>
-      <p>They turn up without warning and change the hole.</p>
+      <h3 class="business">16 under any other business</h3>
+      <p>These turn up without warning and change the hole.</p>
     </div>
   </div>
 </section>
@@ -139,9 +139,8 @@
     const c = CARDS[i];
     const box = el('div', '', c.kind);
     const inner = c.kind === 'notice' ? box.appendChild(el('div')) : box;
-    inner.append(el('p', { notice: 'Notice to players', permit: `Permit No. ${c.number}`, complaint: `Complaint No. ${c.number}`, telegram: 'Urgent telegram' }[c.kind]), el('h3', c.name));
-    if (c.lines) { const t = el('p', '', 'tape'); c.lines.forEach((l) => t.append(el('span', l), ' ')); inner.append(t); }
-    else inner.append(el('p', c.text, 'rule'), el('p', c.foot));
+    inner.append(el('p', { notice: 'Notice to players', permit: `Permit No. ${c.number}`, complaint: `Complaint No. ${c.number}`, business: 'Any other business' }[c.kind]), el('h3', c.name));
+    inner.append(el('p', c.text, 'rule'), el('p', c.foot));
     card.replaceChildren(box);
   };
   let at = 0;

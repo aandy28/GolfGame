@@ -1,4 +1,4 @@
-import { CHAOS, FORMATS, PERSONALS, clash, formatCard, linesFor, ruleFor, suitsPar, whenFor, type ChaosId, type FormatId, type PersonalId } from '../engine/cards';
+import { CHAOS, FORMATS, PERSONALS, clash, formatCard, ruleFor, suitsPar, whenFor, type ChaosId, type FormatId, type PersonalId } from '../engine/cards';
 import { courseProblems, handicapShots, holesFor } from '../engine/course';
 import {
   HAND_LIMIT, act, blockedReason, cardsSeen, chooser, currentHole, currentRecord, isLastHole, mustDiscard, onTheSpot, scoreRound, stake, startRound,
@@ -39,12 +39,12 @@ describe('the deck', () => {
     all.forEach((c) => { expect(c.name.length).toBeLessThanOrEqual(16); expect(Math.max(...c.name.split(/[ -]/).map((w) => w.length))).toBeLessThanOrEqual(10); });
     FORMATS.forEach((f) => { expect(f.rule.length).toBeLessThanOrEqual(135); expect((f.prompt ?? '').length).toBeLessThanOrEqual(9); });
     PERSONALS.forEach((p) => expect(p.rule.length).toBeLessThanOrEqual(135));
-    CHAOS.forEach((c) => expect(Math.max(...c.lines.map((l) => l.length))).toBeLessThanOrEqual(24));
+    CHAOS.forEach((c) => { expect(c.rule.length).toBeLessThanOrEqual(100); expect(c.joke.length).toBeLessThanOrEqual(40); });
   });
   it('never says both, neither or your rival picks when three or four are playing', () => {
     FORMATS.forEach((f) => { const t = ruleFor(f, 4); expect(t).not.toMatch(/\bboth\b|\bneither\b|rival/i); expect(t.length).toBeLessThanOrEqual(135); });
     PERSONALS.forEach((p) => { expect(`${ruleFor(p, 3)} ${whenFor(p, 3)}`).not.toMatch(/\bboth\b|\bneither\b|\beither\b/i); if (p.type === 'permit') expect(ruleFor(p, 3)).not.toMatch(/your rival/i); });
-    CHAOS.forEach((c) => { const t = linesFor(c, 4); expect(t.join(' ')).not.toMatch(/BOTH|RIVAL/); expect(Math.max(...t.map((l) => l.length))).toBeLessThanOrEqual(24); });
+    CHAOS.forEach((c) => { const t = ruleFor(c, 4); expect(t).not.toMatch(/\bboth\b|rival/i); expect(t.length).toBeLessThanOrEqual(100); });
     FORMATS.forEach((f) => expect(ruleFor(f, 2)).toBe(f.rule));
   });
   it('has plenty of notices for every par', () => {
@@ -216,7 +216,7 @@ describe('whole rounds', () => {
       expect(s.totals.every(Number.isFinite)).toBe(true);
       expect(JSON.parse(JSON.stringify(r))).toEqual(r);
     }
-    // A little chaos: around two telegrams over nine holes, four over eighteen.
+    // A little chaos: any other business comes up about twice over nine holes, and four times over eighteen.
     const mean = chaosPerRound.reduce((a, b) => a + b, 0) / chaosPerRound.length;
     expect(mean).toBeGreaterThan(length === 'full' ? 3 : 1.2);
     expect(mean).toBeLessThan(length === 'full' ? 5.5 : 2.8);

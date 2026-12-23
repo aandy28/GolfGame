@@ -79,7 +79,7 @@ export interface NewRound {
   id?: string;
 }
 
-/** Telegrams shuffled into the notices: about two over nine holes and four over eighteen. */
+/** Any other business shuffled into the notices: about two over nine holes and four over eighteen. */
 const CHAOS_IN_PLAY = { short: 7, long: 8 };
 
 export const players = (r: Round): Player[] => r.names.map((_, p) => p);

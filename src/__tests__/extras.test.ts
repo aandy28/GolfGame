@@ -61,7 +61,6 @@ describe('verdicts', () => {
   });
   it('can name and describe every card', () => {
     ALL.forEach((id) => { expect(cardName(id)).toBeTruthy(); expect(cardText(id)).toMatch(/^[A-Z].*\.$/); });
-    CHAOS.forEach((c) => expect(cardText(c.id)).not.toMatch(/stop/i));
   });
 });
 

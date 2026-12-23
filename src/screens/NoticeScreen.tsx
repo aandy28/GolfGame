@@ -1,6 +1,6 @@
 import { useRef, type ComponentRef } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import { chaosCard, formatCard, linesFor, personalCard, ruleFor, type FormatId } from '../engine/cards';
+import { chaosCard, formatCard, personalCard, ruleFor, type FormatId } from '../engine/cards';
 import { handicapShots } from '../engine/course';
 import { chooser, currentHole, currentIndex, currentRecord, onTheSpot, scoreRound, stake, type Round } from '../engine/game';
 import { Button, Paper, Row, Sign, T, SIGN_SCALE } from '../ui/parts';
@@ -60,10 +60,9 @@ export function NoticeScreen({ round, onChoose, onCard, onCancelHole, onCancelRo
 
       {chaos ? (
         <View accessible style={{ backgroundColor: C.chaos, padding: 14, ...shadow }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' }}><T font="bold" size={16} color={C.slipInk}>Urgent telegram</T><T font="sign" size={24} color={C.slipInk}>{chaos.name}</T></Row>
-          <View style={{ alignItems: 'flex-start', gap: 4, marginTop: 8 }}>
-            {linesFor(chaos, count).map((l, k) => <View key={l} style={{ backgroundColor: C.white, paddingHorizontal: 8, paddingVertical: 1, marginLeft: (k % 2) * 6 }}><T font="bold" size={16} color={C.slipInk}>{l}</T></View>)}
-          </View>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' }}><T font="bold" size={16} color={C.slipInk}>Any other business</T><T font="sign" size={24} color={C.slipInk}>{chaos.name}</T></Row>
+          <T font="bold" size={18} color={C.slipInk} style={{ marginTop: 6 }}>{ruleFor(chaos, count)}</T>
+          <T size={16} color={C.slipInk} style={{ marginTop: 4 }}>{chaos.joke}</T>
         </View>
       ) : null}
 
