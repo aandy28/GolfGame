@@ -34,7 +34,7 @@ export const PAGES: Page[] = [
     text: 'Blue ones help you. Pink ones annoy a rival. Hand in one a hole. Lose the hole and you draw another.',
     art: (lift) => (<>
       <View style={[styles.slip, { backgroundColor: C.permit, left: 0, transform: [{ rotate: '-12deg' }] }]}><T size={14} color={C.slipInk}>Permit</T><T font="sign" size={20} color={C.slipInk} maxFontSizeMultiplier={1}>Do-Over</T></View>
-      <View style={[styles.slip, { backgroundColor: C.complaint, right: 0, alignItems: 'flex-end', transform: [{ rotate: '12deg' }] }]}><T size={14} color={C.slipInk}>Complaint</T><T font="sign" size={22} color={C.slipInk} maxFontSizeMultiplier={1} style={{ textAlign: 'right', width: 70 }}>Club Thief</T></View>
+      <View style={[styles.slip, { backgroundColor: C.complaint, right: 0, alignItems: 'flex-end', transform: [{ rotate: '12deg' }] }]}><T size={14} color={C.slipInk}>Complaint</T><T font="sign" size={22} color={C.slipInk} maxFontSizeMultiplier={1} style={{ width: 64, marginRight: -4 }}>Club Thief</T></View>
       <View style={[styles.peek, { top: 40 }]}><Chairman height={168} lift={lift} /></View>
       <Svg width={300} height={156} viewBox="0 0 300 156" style={{ position: 'absolute', left: 10, top: 174 }}>
         <Path d="M0 0L150 74L300 0V156H0Z" fill={C.kraft} stroke={C.kraftLine} strokeWidth={1.5} /><Circle cx={150} cy={72} r={20} fill={C.red} />
