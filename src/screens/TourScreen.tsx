@@ -18,7 +18,7 @@ export const PAGES: Page[] = [
     art: (lift) => <View style={{ alignItems: 'center', paddingTop: 34 }}><Chairman height={286} lift={lift} /></View>,
   },
   {
-    title: 'Every hole has a notice.', background: C.wall, light: false,
+    title: 'Every hole has a notice.', background: C.complaint, light: false,
     text: "It's a rule for all of you. Win the hole and you win its points. Tie, and they carry over to the next.",
     art: (lift) => (<>
       <View style={styles.peek}><Chairman height={214} lift={lift} /></View>

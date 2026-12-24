@@ -28,7 +28,7 @@ export function CancelPanel({ round, onOpen, onHole, onRound }: { round: Round; 
   return (
     <Paper style={{ padding: 16, gap: 12 }}>
       <Row gap={14} style={{ alignItems: 'center' }}>
-        <Chairman height={84} />
+        <View style={{ backgroundColor: C.plate, borderRadius: 4, padding: 8 }}><Chairman height={76} /></View>
         <T accessibilityRole="header" accessibilityLiveRegion="polite" font="sign" size={25} style={{ flex: 1 }}>Having second thoughts?</T>
       </Row>
       {number !== null ? (
