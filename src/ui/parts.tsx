@@ -19,13 +19,14 @@ function lineOf(font: keyof typeof F, children: ReactNode): number {
 /** All text goes through here so fonts, line heights and large-text limits stay consistent. */
 export function T({ size = 17, font = 'body', color = C.ink, style, ...rest }: TProps) {
   const px = font === 'sign' ? size * SIGN_SCALE : size;
-  // Android also cuts tails off at the bottom edge of the box, so make room below without moving what follows.
-  const tail = font === 'pen' || font === 'sign' ? Math.ceil(px * 0.2) : 0;
+  // Android also cuts tails off at the bottom edge of the box, so words get room below without moving what follows.
+  const words = /[a-z]/.test(Array.isArray(rest.children) ? rest.children.join('') : String(rest.children ?? ''));
+  const tail = words && (font === 'pen' || font === 'sign') ? Math.ceil(px * 0.2) : 0;
   return (
     <Text
       maxFontSizeMultiplier={1.25}
       {...rest}
-      style={[{ fontFamily: F[font], fontSize: px, lineHeight: Math.round(px * lineOf(font, rest.children)), color, paddingBottom: tail, marginBottom: -tail }, style]}
+      style={[{ fontFamily: F[font], fontSize: px, lineHeight: Math.round(px * lineOf(font, rest.children)), color }, tail > 0 && { paddingBottom: tail, marginBottom: -tail }, style]}
     />
   );
 }
